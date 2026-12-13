@@ -1,0 +1,256 @@
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const app=$('#app');
+const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
+
+/* ---------- 保存 ---------- */
+const DEF={st:{},hero:'brave',hero2:'knight',ph:{},stage:1,days:{},first:{n:0,ok:0},set:{snd:1,think:1.2,max:6,hand:1}};
+let S=JSON.parse(JSON.stringify(DEF));
+try{const x=JSON.parse(localStorage.getItem('wb-save')||'{}');S={...S,...x,set:{...DEF.set,...(x.set||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem('wb-save',JSON.stringify(S))}catch(e){toast('保存できませんでした')}};
+const D=window.WORDS;
+const day=()=>S.days[today()]||(S.days[today()]={b:0,ok:0,ng:0});
+const stat=w=>S.st[w]||{b:-1,r:0,x:0,d:0};
+const GAP=[0,1,3,7,14,30];
+function mark(w,ok,rev){
+  const s=S.st[w.w]||(S.st[w.w]={b:0,r:0,x:0,d:0}),t=today(),n=s.r+s.x===0;
+  if(n&&!rev){S.first.n++;if(ok)S.first.ok++}
+  if(ok){s.r++;if(rev){s.b=Math.max(s.b,1);s.d=t+1}else{if(s.d<=t||n)s.b=Math.min(5,s.b+1);s.d=Math.max(s.d,t+GAP[s.b])}day().ok++}
+  else{s.x++;s.b=0;s.d=t;s.m=t;day().ng++}
+}
+const weak=()=>D.words.filter(w=>{const s=S.st[w.w];return s&&s.x>0&&s.b<2}).sort((a,b)=>(stat(b.w).m||0)-(stat(a.w).m||0)||stat(b.w).x-stat(a.w).x);
+
+/* ---------- 音 ---------- */
+let AC;
+function beep(seq){if(!S.set.snd)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime;
+  for(const[f,d,ty]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.75}}catch(e){}}
+const SE={ok:()=>beep([[660,.07],[990,.12]]),big:()=>beep([[520,.06],[780,.06],[1170,.2]]),ng:()=>beep([[190,.12,'sawtooth'],[130,.2,'sawtooth']]),win:()=>beep([[523,.12],[659,.12],[784,.12],[1046,.35]]),lose:()=>beep([[392,.18],[330,.18],[262,.4]]),tap:()=>beep([[440,.04]])};
+let voice;const pick=()=>{const v=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));voice=v.find(x=>/Samantha|Ava|Allison|Google US/i.test(x.name))||v[0]};
+if('speechSynthesis'in window){pick();speechSynthesis.onvoiceschanged=pick}
+function say(t,force){if(!('speechSynthesis'in window)||(!S.set.snd&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[～~]/g,' ').replace(/人/g,'someone').replace(/（.*?）/g,''));u.lang='en-US';if(voice)u.voice=voice;u.rate=.92;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- 出題 ---------- */
+const kj=s=>(s.match(/[一-龥々]{2}/g)||[]);
+function clash(a,b){
+  if(a.w===b.w||a.b===b.b)return true;
+  for(const x of a.s)for(const y of b.s)if(x===y||(x.length>1&&y.includes(x))||(y.length>1&&x.includes(y))||kj(x).some(k=>y.includes(k)))return true;
+  return false;
+}
+const show=w=>w.w.replace(/（.*?）/g,'');
+function wrongs(w,en){
+  const out=[],pool=shuf(D.words),near=en?pool.filter(x=>x.w[0].toLowerCase()===w.w[0].toLowerCase()).slice(0,40):[];
+  for(const cond of[x=>x.c===w.c,x=>(x.c==='熟')===(w.c==='熟'),()=>true])
+    for(const x of[...(out.length<2?near:[]),...pool]){if(out.length>=3)return out;if(cond(x)&&!clash(w,x)&&!out.some(o=>clash(o,x)))out.push(x)}
+  return out;
+}
+function makeQ(w,rev,noAudio){
+  const b=stat(w.w).b;let t='en';
+  if(rev)t='en';else if(b===1)t=Math.random()<.5?'en':'ja';else if(b===2)t=w.p?'gap':'ja';else if(b>2)t=['listen','gap','ja'][rnd(3)];
+  if(t==='gap'&&!w.p)t='ja';if(t==='listen'&&(noAudio||!('speechSynthesis'in window)||!S.set.snd))t='ja';
+  const en=t==='ja'||t==='gap';
+  return{w,t,rev,en,ch:shuf([w,...wrongs(w,en)]),lim:{en:9,ja:11,gap:16,listen:11}[t]};
+}
+function qHtml(q,open){
+  const w=q.w,K={en:'いみは？',ja:'英語では？',gap:'（　）に入るのは？',listen:'聞いて、いみは？'}[q.t];
+  let h=`<div class="k">${q.rev?'🔥 リベンジ！　':''}${K}</div>`;
+  if(q.t==='en')h+=`<div class="w en ${show(w).length>16?'s':''}">${esc(show(w))}</div>`;
+  if(q.t==='ja')h+=`<div class="w ${w.b.length>9?'s':''}">${esc(w.b)}</div>`;
+  if(q.t==='gap')h+=`<div class="w s en">${esc(w.e.slice(0,w.p[0]))}<span class="gap">${open?esc(w.e.slice(...w.p)):'&nbsp;'}</span>${esc(w.e.slice(w.p[1]))}</div><div class="jj">${esc(w.j)}</div>`;
+  if(q.t==='listen')h+=open?`<div class="w en">${esc(show(w))}</div>`:`<button class="spk" data-spk aria-label="もう一度聞く">🔊</button>`;
+  return h;
+}
+const chHtml=q=>q.ch.map((x,i)=>`<button data-i="${i}" class="${q.en?'en':''}">${esc(q.en?show(x).replace(/\s*[～~]$/,''):x.b)}</button>`).join('');
+function build(n){
+  const t=today(),W=shuf(D.words),s=w=>S.st[w.w];
+  const wk=weak().filter(w=>stat(w.w).d<=t),due=W.filter(w=>s(w)&&s(w).d<=t&&!wk.includes(w)).sort((a,b)=>stat(a.w).d-stat(b.w).d);
+  const fresh=shuf(D.words.filter(w=>!s(w)).slice(0,20));
+  const out=[...wk.slice(0,4),...due.slice(0,3)];
+  for(const w of[...fresh,...due,...wk,...W])if(out.length<n&&!out.includes(w))out.push(w);
+  return shuf(out);
+}
+
+/* ---------- 共通 ---------- */
+let TM=[];const later=(f,ms)=>{const i=setTimeout(f,ms);TM.push(i);return i},stop=()=>{TM.forEach(clearTimeout);TM=[]};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+const heroOf=(p)=>{const id=p===2?S.hero2:S.hero;return id==='photo'&&S.ph[p]?{img:S.ph[p],body:HEROES[p===2?'knight':'brave'],n:'しゃしん'}:HEROES[id]||HEROES.brave};
+const foeOf=n=>n%5===0?{...BOSSES[(n/5-1)%BOSSES.length],boss:1}:FOES[(n-1-Math.floor(n/5))%FOES.length];
+const left=()=>D.exam?Math.round((new Date(D.exam+'T00:00')-new Date(new Date().toDateString()))/864e5):null;
+const unlock=()=>{beep([[1,.01]]);if('speechSynthesis'in window&&!unlock.d){unlock.d=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}};
+
+/* ---------- ホーム ---------- */
+function home(){
+  stop();const d=S.days[today()]||{b:0},l=left(),wk=weak().length,lock=S.set.max&&d.b>=S.set.max,f=foeOf(S.stage);
+  app.innerHTML=`<div class="top"><div class="day">きょう ${[0,1,2].map(i=>`<span class="dot ${d.b>i?'on':''}"></span>`).join('')}</div>
+   ${l!=null&&l>=0?`<div class="day">本番まで ${l}日</div>`:''}</div>
+  <h1>ワードブレイブ</h1><div class="sub">${esc(D.title)}（${D.words.length}語）</div>
+  <div class="scene" id="sc"></div>
+  <div class="stack">
+   <button class="btn main" id="go" ${lock?'disabled':''}><span>たたかう<small>${lock?'きょうはここまで。つづきは明日':`ステージ${S.stage}　${f.n}${f.boss?'（ボス）':''}`}</small></span></button>
+   <button class="btn" id="vs2"><span>2人でたいせん<small>1台を机において、むかいあって早おし</small></span></button>
+   <button class="btn" id="wk" ${wk<4||lock?'disabled':''}><span>リベンジ<small>${wk<4?'まちがえた語が4つたまると、あそべる':`まちがえた ${wk}語だけでたたかう`}</small></span></button>
+   <div class="row"><button class="btn c" id="ch">キャラ</button><button class="btn c" id="rec">きろく</button></div></div>`;
+  const sc=$('#sc'),a=sprite(heroOf(1),84),b=sprite(f,f.boss?116:84);a.style.left='12%';b.style.right='12%';sc.append(a,b);
+  $('#go').onclick=()=>{unlock();battle(build(10))};$('#vs2').onclick=()=>{unlock();vsMenu()};
+  $('#wk').onclick=()=>{unlock();battle(shuf(weak().slice(0,10)),1)};$('#ch').onclick=()=>chars(1);$('#rec').onclick=record;
+}
+
+/* ---------- ひとりで ---------- */
+function battle(words,revenge){
+  stop();const f=revenge?{n:'まちがいの かげ',a:FOES[3].a,p:{v:'#8fa0b8',r:'#e4572e'}}:foeOf(S.stage),max=f.boss?155:Math.min(140,words.length*14);
+  const me={hp:100},en={hp:max},log=new Map();let Qs=words.map(w=>({w})),n=0,combo=0,busy=false;
+  app.innerHTML=`<div class="battle"><div class="top"><button class="link" id="quit">やめる</button><div class="day" id="cnt"></div></div>
+   <div class="bars"><div class="bar"><b><span>${esc(heroOf(1).n)}</span><span id="h1"></span></b><div class="hp" id="b1"><i></i></div></div>
+   <div class="bar r"><b><span>${esc(f.n)}</span><span id="h2"></span></b><div class="hp" id="b2"><i></i></div></div></div>
+   <div class="arena ${f.boss?'boss':''}" id="ar"><div class="fig l"></div><div class="fig r"></div></div>
+   <div class="q" id="q"></div><div class="time"><i id="tm"></i></div><div class="ch" id="c"></div></div>`;
+  const L=$('.fig.l'),Rr=$('.fig.r'),ar=$('#ar');L.append(sprite(heroOf(1),88));Rr.append(sprite(f,f.boss?124:88));
+  $('#quit').onclick=home;
+  const bars=()=>{$('#h1').textContent=Math.max(0,me.hp);$('#h2').textContent=Math.max(0,en.hp);
+    $('#b1 i').style.width=Math.max(0,me.hp)+'%';$('#b2 i').style.width=Math.max(0,en.hp/max*100)+'%';$('#b1').classList.toggle('low',me.hp<35);$('#b2').classList.toggle('low',en.hp/max<.3)};
+  const pop=(side,t,big)=>{const e=document.createElement('div');e.className='dmg'+(big?' big':'');e.textContent=t;e.style[side]='16%';ar.append(e);setTimeout(()=>e.remove(),800)};
+  const anim=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
+  const cmb=()=>{$('.combo',ar)?.remove();if(combo>1){const e=document.createElement('div');e.className='combo';e.textContent=combo+'れんぞく';ar.append(e)}};
+  bars();next();
+  function next(){
+    stop();if(me.hp<=0||en.hp<=0||!Qs.length)return end();
+    const it=Qs.shift(),q=makeQ(it.w,it.rev);n++;busy=false;
+    $('#cnt').textContent=`のこり ${Qs.length+1}問`;
+    const qe=$('#q'),c=$('#c'),tm=$('#tm');qe.className='q'+(q.rev?' rev':'');qe.innerHTML=qHtml(q);tm.style.transition='none';tm.style.transform='scaleX(1)';
+    if(q.t==='listen'){say(q.w.w,1);$('[data-spk]').onclick=()=>say(q.w.w,1)}
+    c.innerHTML='<div class="think">こころの中で答えてから…</div>';
+    later(()=>{c.innerHTML=chHtml(q);const t0=performance.now();requestAnimationFrame(()=>{tm.style.transition=`transform ${q.lim}s linear`;tm.style.transform='scaleX(0)'});
+      $$('button',c).forEach(b=>b.onclick=()=>answer(q,+b.dataset.i,(performance.now()-t0)/1e3));later(()=>answer(q,-1,q.lim),q.lim*1e3)},(q.t==='gap'?S.set.think+1:S.set.think)*1e3);
+  }
+  function answer(q,i,sec){
+    if(busy)return;busy=true;stop();const ok=i>=0&&q.ch[i]===q.w,tm=$('#tm');tm.style.transition='none';tm.style.transform=`scaleX(${Math.max(0,1-sec/q.lim)})`;
+    mark(q.w,ok,q.rev);const g=log.get(q.w.w)||{w:q.w,miss:0};if(!ok)g.miss++;g.ok=ok;log.set(q.w.w,g);save();
+    $$('#c button').forEach((b,k)=>{b.disabled=true;b.classList.add(q.ch[k]===q.w?'ok':k===i?'ng':'dim')});$('#q').innerHTML=qHtml(q,1);
+    if(ok){combo++;const d=(12+(sec<4?2:0)+Math.min(combo-1,3))*(q.rev?2:1);en.hp-=d;anim(L,'hitL');setTimeout(()=>anim(Rr,'hurt'),150);pop('right',d,q.rev);q.rev?SE.big():SE.ok();cmb();bars();
+      if(q.t!=='listen')setTimeout(()=>say(q.w.w),180);later(next,1150)}
+    else{combo=0;cmb();const d=f.boss?20:17;me.hp-=d;anim(Rr,'hitR');setTimeout(()=>anim(L,'hurt'),150);pop('left',d);SE.ng();bars();
+      if(g.miss<3)Qs.splice(Math.min(2,Qs.length),0,{w:q.w,rev:1});
+      later(()=>{const p=D.pics&&D.pics[q.w.w];$('#c').innerHTML=`<div class="ans" style="grid-column:1/-1">${ansHtml(q.w)}${p?picSvg(p):''}<button class="btn c" id="nx">声に出して、つぎへ</button></div>`;say(q.w.w);
+        $('#nx').onclick=()=>{SE.tap();next()};$('#nx').scrollIntoView({block:'end',behavior:'smooth'})},750)}
+  }
+  function end(){
+    stop();const win=en.hp<=0||(me.hp>0&&me.hp/100>=en.hp/max);(win?Rr:L).classList.add('ko');win?SE.win():SE.lose();
+    const b=document.createElement('div');b.className='banner';b.textContent=win?'かち！':'まけ…';ar.append(b);
+    day().b++;if(win&&!revenge)S.stage++;save();later(()=>result([...log.values()],win,revenge),1300);
+  }
+}
+const ansHtml=w=>`<div class="pair"><span class="en">${esc(show(w))}</span>　${esc(w.b)}</div><div class="ex"><span class="en">${esc(w.e)}</span><br><span class="sub">${esc(w.j)}</span></div>`;
+function picSvg(p){const C=['#e4572e','#2e86de','#27ae60','#f39c12','#555555'],fs=(t,m)=>Math.min(m,Math.floor(570/[...t].reduce((a,c)=>a+(c>'⺀'?1:.58),0)));
+  return`<svg class="pic" viewBox="0 0 600 400" role="img" aria-label="${esc(p[0])}"><defs>${C.map(v=>`<marker id="ah_${v.slice(1)}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${v}"/></marker>`).join('')}</defs><rect width="600" height="400" fill="#fffdf6"/><rect width="600" height="52" fill="#ffe9a8"/><text x="300" y="27" font-size="${fs(p[0],26)}" font-weight="bold" fill="#5a3b00" text-anchor="middle" dominant-baseline="central">${esc(p[0])}</text>${p[2]}<rect y="350" width="600" height="50" fill="#e3f0ff"/><text x="300" y="375" font-size="${fs(p[1],24)}" font-weight="bold" fill="#123a66" text-anchor="middle" dominant-baseline="central">${esc(p[1])}</text></svg>`}
+const itemHtml=(w,x)=>`<button class="item ${x?'x':''}" data-say="${esc(w.w)}"><span class="en">${esc(show(w))}</span>　<span class="m">${esc(w.b)}</span><div class="sub">${esc(w.e)}</div></button>`;
+const bindSay=()=>$$('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say,1));
+function result(log,win,revenge){
+  const ng=log.filter(g=>g.miss),ok=log.filter(g=>!g.miss),b=day().b,lock=S.set.max&&b>=S.set.max;
+  app.innerHTML=`<div class="top"><h2>${win?'かち！':'おしい！ もう一度いどめる'}</h2><div class="day">きょう ${b}回</div></div>
+  <div class="stat" style="margin-bottom:14px"><div><b>${ok.length}</b>一発で正解</div><div><b>${ng.filter(g=>g.ok).length}</b>リベンジ成功</div><div><b>${ng.filter(g=>!g.ok).length}</b>つぎにねらう</div></div>
+  ${ng.length?`<h2 style="font-size:17px;margin-bottom:8px">まちがえた語（おすと声が出る）</h2><div class="list">${ng.map(g=>itemHtml(g.w,1)).join('')}</div>`:'<div class="ans">1つもまちがえなかった。</div>'}
+  <div class="stack" style="margin:18px 0 20px">${b===3?'<div class="ans" style="background:#fff1c9">きょうのぶん、クリア。ここでやめてもいい。</div>':''}
+  ${lock?'<div class="ans">きょうはここまで。つづきは明日。</div>':`<button class="btn main" id="ag"><span>${win&&!revenge?'つぎのてきへ':'もう一度たたかう'}</span></button>`}<button class="btn c" id="hm">ホーム</button></div>
+  ${ok.length?`<h2 style="font-size:17px;margin-bottom:8px">一発で正解した語</h2><div class="list">${ok.map(g=>itemHtml(g.w)).join('')}</div>`:''}`;
+  scrollTo(0,0);bindSay();$('#hm').onclick=home;if($('#ag'))$('#ag').onclick=()=>battle(build(10));
+}
+
+/* ---------- 2人で ---------- */
+function vsMenu(){
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button></div><h2>2人でたいせん</h2>
+  <p class="sub">1台を机において、むかいあってすわる。同じ問題に早おし。先に正解したほうが攻撃できる。まちがえると、その問題はもう答えられない。相手がまちがえたあとの正解は、大ダメージ。</p>
+  <div class="scene" id="sc"></div><div class="stack"><div><b>上の人のハンデ</b><div class="sub" style="margin:2px 0 8px">選べるようになるまで、おくらせる秒数</div>
+  <div class="seg" id="hd">${[0,1,2,3].map(v=>`<button data-v="${v}" class="${S.set.hand===v?'on':''}">${v?v+'秒':'なし'}</button>`).join('')}</div></div>
+  <button class="btn main" id="st"><span>はじめる<small>10問・下の人が1P</small></span></button><button class="btn c" id="cc">キャラをかえる</button></div>`;
+  const a=sprite(heroOf(1),84),b=sprite(heroOf(2),84);a.style.left='12%';b.style.right='12%';$('#sc').append(a,b);
+  $('#bk').onclick=home;$('#cc').onclick=()=>chars(1);$$('#hd button').forEach(x=>x.onclick=()=>{S.set.hand=+x.dataset.v;save();vsMenu()});$('#st').onclick=versus;
+}
+function versus(){
+  stop();const Q=build(10),hp=[100,100],log=new Map();let k=0,lock=[0,0],over=true;
+  const v=document.createElement('div');v.id='vs';
+  const half=c=>`<div class="half ${c}"><div class="hp"><i style="width:100%"></i></div><div class="q"></div><div class="ch"></div></div>`;
+  v.innerHTML=half('up')+`<div class="mid"><button class="quit">やめる</button><div class="fig r"></div><div class="fig l"></div></div>`+half('dn');
+  document.body.append(v);const H=[$('.dn',v),$('.up',v)],F=[$('.fig.l',v),$('.fig.r',v)];F[0].append(sprite(heroOf(1),56));F[1].append(sprite(heroOf(2),56));
+  const quit=()=>{stop();v.remove();home()};$('.quit',v).onclick=quit;
+  const bars=()=>H.forEach((h,i)=>{const b=$('.hp',h);$('i',b).style.width=Math.max(0,hp[i])+'%';b.classList.toggle('low',hp[i]<35)});
+  const msg=(i,t)=>$('.q',H[i]).innerHTML=`<div class="msg">${t}</div>`;
+  next();
+  function next(){
+    stop();if(k>=Q.length||hp[0]<=0||hp[1]<=0)return end();
+    const q=makeQ(Q[k++],0,1);if(q.t!=='gap')q.lim=10;lock=[0,0];over=false;const or=[q.ch,shuf(q.ch)];
+    H.forEach((h,i)=>{$('.q',h).innerHTML=qHtml(q);$('.ch',h).innerHTML='<div class="think">よーい…</div>';
+      later(()=>{if(over)return;$('.ch',h).innerHTML=chHtml({...q,ch:or[i]});$$('.ch button',h).forEach(b=>b.onpointerdown=e=>{e.preventDefault();hit(q,or,i,+b.dataset.i)})},(1.5+(i?S.set.hand:0)+(q.t==='gap'?1:0))*1e3)});
+    later(()=>fin(q,or,-1),(q.lim+2)*1e3);
+  }
+  function hit(q,or,i,c){
+    if(over||lock[i])return;const ok=or[i][c]===q.w;
+    if(i===0){mark(q.w,ok,0);log.set(q.w.w,{w:q.w,miss:ok?0:1});save()}
+    if(ok){const d=lock[1-i]?28:16;hp[1-i]-=d;F[i].classList.remove('hurt');F[1-i].classList.remove('hurt');void v.offsetWidth;F[1-i].classList.add('hurt');lock[1-i]?SE.big():SE.ok();bars();fin(q,or,i,d)}
+    else{lock[i]=1;SE.ng();$$('.ch button',H[i]).forEach((b,x)=>{b.classList.add(x===c?'ng':'dim')});if(lock[1-i])fin(q,or,-1)}
+  }
+  function fin(q,or,w,d){
+    if(over)return;over=true;stop();if(!log.has(q.w.w))log.set(q.w.w,{w:q.w,miss:1});
+    H.forEach((h,i)=>{$('.ch',h).innerHTML=chHtml({...q,ch:or[i]});$$('.ch button',h).forEach((b,x)=>b.classList.add(or[i][x]===q.w?'ok':'dim'));
+      msg(i,w<0?`${esc(show(q.w))}＝${esc(q.w.b)}`:w===i?`せいかい！ ${d}ダメージ`:`${esc(show(q.w))}＝${esc(q.w.b)}`)});
+    say(q.w.w);later(next,2300);
+  }
+  function end(){
+    stop();over=true;day().b++;save();const r=hp[0]===hp[1]?-1:hp[0]>hp[1]?0:1;SE.win();
+    H.forEach((h,i)=>{msg(i,r<0?'ひきわけ':r===i?'かち！':'おしい！');$('.ch',h).innerHTML=i?'<div class="think">おつかれさま</div>':'<button data-a="1">もう一戦</button><button data-a="0">おわる</button>'});
+    if(r>=0)F[1-r].classList.add('ko');
+    $$('.dn .ch button',v).forEach(b=>b.onclick=()=>{v.remove();+b.dataset.a?versus():result([...log.values()],r!==1,1)});
+  }
+}
+
+/* ---------- キャラ ---------- */
+function chars(p){
+  const cur=p===2?S.hero2:S.hero;
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button></div><h2>キャラ</h2>
+  <div class="seg" style="margin:12px 0 16px"><button data-p="1" class="${p===1?'on':''}">1P（じぶん）</button><button data-p="2" class="${p===2?'on':''}">2P（あいて）</button></div>
+  <div class="chars" id="cs"></div>
+  <div class="stack" style="margin-top:18px"><label class="btn file"><span>写真からつくる<small>顔の写真を、ドット絵にする。写真はこの端末の外に出ない</small></span><input type="file" accept="image/*" id="ph"></label></div>`;
+  const cs=$('#cs'),add=(id,s)=>{const b=document.createElement('button');b.className=cur===id?'sel':'';b.append(sprite(s,56));b.onclick=()=>{p===2?S.hero2=id:S.hero=id;save();SE.tap();chars(p)};cs.append(b)};
+  for(const[id,s]of Object.entries(HEROES))add(id,s);
+  if(S.ph[p])add('photo',{img:S.ph[p],body:HEROES[p===2?'knight':'brave'],n:'しゃしん'});
+  $('#bk').onclick=home;$$('.seg button').forEach(b=>b.onclick=()=>chars(+b.dataset.p));
+  $('#ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{const W=26,Hh=22,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d'),r=W/Hh,iw=im.width,ih=im.height,sw=Math.min(iw,ih*r),sh=sw/r;
+      g.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,W,Hh);const d=g.getImageData(0,0,W,Hh),a=d.data;
+      for(let i=0;i<a.length;i+=4){for(let j=0;j<3;j++)a[i+j]=Math.min(255,Math.round((a[i+j]*1.08)/42)*42);const x=i/4%W,y=Math.floor(i/4/W);if((x<2||x>W-3)&&(y<2||y>Hh-3))a[i+3]=0}
+      g.putImageData(d,0,0);S.ph[p]=c.toDataURL();p===2?S.hero2='photo':S.hero='photo';save();URL.revokeObjectURL(u);chars(p);toast('できた！')};
+    im.onerror=()=>toast('この写真は読みこめませんでした');im.src=u};
+}
+
+/* ---------- きろく ---------- */
+function record(){
+  const n=D.words.length,c={a:0,b:0,c:0};D.words.forEach(w=>{const b=stat(w.w).b;b>=3?c.a++:b>=1?c.b++:b===0?c.c++:0});
+  const days=Object.values(S.days).filter(d=>d.b>0),wk=weak(),pc=x=>x/n*100+'%',f=S.first;
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button></div><h2>きろく</h2>
+  <div class="stat" style="margin:12px 0 16px"><div><b>${days.length}</b>やった日</div><div><b>${days.reduce((a,d)=>a+d.b,0)}</b>バトル</div><div><b>${c.a}</b>おぼえた語</div></div>
+  <div class="meter"><i style="width:${pc(c.a)};background:var(--green)"></i><i style="width:${pc(c.b)};background:var(--gold)"></i><i style="width:${pc(c.c)};background:var(--red)"></i></div>
+  <div class="leg" style="margin:8px 0 18px"><span><i style="background:var(--green)"></i>おぼえた ${c.a}</span><span><i style="background:var(--gold)"></i>もう少し ${c.b}</span><span><i style="background:var(--red)"></i>ねらう ${c.c}</span><span><i style="background:#fff"></i>これから ${n-c.a-c.b-c.c}</span></div>
+  ${wk.length?`<h2 style="font-size:17px;margin-bottom:8px">まちがえた語（おすと声が出る）</h2><div class="list">${wk.slice(0,30).map(w=>itemHtml(w,1)).join('')}</div>`:'<div class="ans">まちがえた語は、ここにたまる。</div>'}
+  <h2 style="margin:26px 0 10px">おうちの人へ</h2><div class="stack">
+  <div class="ans"><div><b>初めて出したときの正答率</b></div><div class="sub">${f.n?`${f.n}語中 ${f.ok}語（${Math.round(f.ok/f.n*100)}%）。Ankiでもうやった語から先に出るので、「本当に思い出せるか」の目安になる。4択なので、カンでも25%は当たる。`:'あそぶと出る。'}</div></div>
+  <button class="btn c" id="cp">まちがえた語をコピー</button>
+  <label class="btn file"><span>きろくを読みこむ<small>書き出したきろくを、もどすときに使う</small></span><input type="file" accept=".json,application/json" id="im"></label>
+  <button class="btn c" id="ex">きろくを書き出す</button>
+  <div><b>1日の上限</b><div class="seg" style="margin-top:6px" data-k="max">${[[3,'3回'],[6,'6回'],[10,'10回'],[0,'なし']].map(([v,t])=>`<button data-v="${v}" class="${S.set.max===v?'on':''}">${t}</button>`).join('')}</div></div>
+  <div><b>選択肢が出るまでの時間</b><div class="seg" style="margin-top:6px" data-k="think">${[[.6,'短い'],[1.2,'ふつう'],[2.5,'長い']].map(([v,t])=>`<button data-v="${v}" class="${S.set.think===v?'on':''}">${t}</button>`).join('')}</div></div>
+  <div><b>音</b><div class="seg" style="margin-top:6px" data-k="snd">${[[1,'あり'],[0,'なし']].map(([v,t])=>`<button data-v="${v}" class="${S.set.snd===v?'on':''}">${t}</button>`).join('')}</div></div></div>`;
+  scrollTo(0,0);bindSay();$('#bk').onclick=home;
+  $$('[data-k] button').forEach(b=>b.onclick=()=>{S.set[b.parentNode.dataset.k]=+b.dataset.v;save();const y=scrollY;record();scrollTo(0,y)});
+  $('#cp').onclick=async()=>{const t=`ワードブレイブ まちがえた語（${new Date().toLocaleDateString('ja-JP')}）\n初めて出したときの正答 ${f.ok}/${f.n}\n`+wk.map(w=>`${w.w}｜${w.b}｜×${stat(w.w).x} ○${stat(w.w).r}`).join('\n');
+    try{await navigator.clipboard.writeText(t);toast(`${wk.length}語をコピーしました`)}catch(e){toast('コピーできませんでした')}};
+  $('#ex').onclick=async()=>{const name=`wordbrave-${new Date().toISOString().slice(0,10)}.json`,b=new Blob([JSON.stringify({app:'wordbrave',kind:'save',data:{...S,ph:{}}})],{type:'application/json'}),file=new File([b],name,{type:b.type});
+    try{if(navigator.canShare&&navigator.canShare({files:[file]}))return await navigator.share({files:[file]})}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click()};
+  $('#im').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{load(JSON.parse(await file.text()))}catch(x){toast('このファイルは読みこめませんでした')}};
+}
+function load(x){
+  if(x.app!=='wordbrave'||x.kind!=='save')throw 0;
+  if(!confirm('いまのきろくを、ファイルのきろくに置きかえますか？'))return;S={...DEF,...x.data,ph:S.ph,set:{...DEF.set,...x.data.set}};save();home();toast('きろくをもどしました');
+}
+home();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
