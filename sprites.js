@@ -16,7 +16,7 @@ const FOES=[
 {n:'コウモリ',p:{p:'#6f5a9e',y:'#ffe066'},a:['k.......','kk...k..','kpk..kk.','kppk.kpk','kpppkppp','kppppppp','kpppppyk','kpppppyk','kpkppppp','kk.kppkw','k...kpkk','.....kpp','......kk','........','........','........']},
 {n:'キノコ',p:{r:'#d94f3a',t:'#f4e3c1'},a:['....kkkk','..kkrrrr','.krrwwrr','krrrwwrr','krrrrrrr','krwwrrrw','krwwrrrw','.kkkkkkk','..kttttt','..kttktt','..kttktt','..kttttt','..kttkkk','..kttttt','...kkkkk','........']},
 {n:'おばけ',p:{v:'#e7ecff',r:'#f5a3b5'},a:['....kkkk','..kkvvvv','.kvvvvvv','.kvvvvvv','kvvvkkvv','kvvvkkvv','kvvvvvvv','kvvrvvvv','kvvvvvkk','kvvvvvkk','kvvvvvvv','kvvvvvvv','kvvvvvvv','kvvkvvvk','kvk.kvk.','kk...k..']},
-{n:'サボテン',p:{g:'#4fa85c',r:'#f28fb1'},a:['......rr','.....rrr','.....kkk','....kggg','kkk.kggg','kgk.kgkg','kgk.kgkg','kggkkggg','kgggkggk','.kkkkggg','....kggg','....kggg','....kggg','..kkkkkk','..kttttt','...kkkkk']},
+{n:'サボテン',p:{g:'#4fa85c',r:'#f28fb1',t:'#c9794a'},a:['......rr','.....rrr','.....kkk','....kggg','kkk.kggg','kgk.kgkg','kgk.kgkg','kggkkggg','kgggkggk','.kkkkggg','....kggg','....kggg','....kggg','..kkkkkk','..kttttt','...kkkkk']},
 {n:'ロボヘイ',p:{b:'#8fb6c9',c:'#ff6b4a'},a:['.......y','......kk','...kkkkk','..kbbbbb','..kbkkkk','..kbkcck','..kbkkkk','..kbbbbb','..kkkkkk','kkkbbbbb','kbkbbbyy','kbkbbbyy','kkkbbbbb','..kkkkkk','..kbbk..','..kkkk..']},
 {n:'ゴーレム',p:{g:'#a08f7a',o:'#7f705e'},a:['...kkkkk','..kggggg','..kgoggg','..kgkkgg','..kgwkgg','..kggggg','..kgkkkk','kkkkkkkk','kggkgggg','kggkgogg','kgokgggg','kggkggoo','kkkkgggg','..kggggk','..kggok.','..kkkkk.']}];
 const BOSSES=[

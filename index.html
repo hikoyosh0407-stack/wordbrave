@@ -95,6 +95,24 @@ h2{font-size:20px;margin:0}
 .mid .fig{position:static}.mid .quit{position:absolute;right:6px;top:4px;font-size:12px;padding:6px}
 .mid .dmg{top:2px;font-size:26px}
 .msg{font-weight:800;font-size:19px;text-align:center;min-height:26px}
+/* なかま */
+.fig.p{left:2%}.fig.p canvas{animation:bob .9s steps(2) infinite}.fig.l.two{left:19%}
+.join{background:#fff1c9;border:3px solid var(--line);border-radius:14px;padding:14px;text-align:center;margin-bottom:14px}
+.join canvas{display:block;margin:0 auto 6px;animation:reveal 1.5s both}
+@keyframes reveal{0%,35%{filter:brightness(0);transform:scale(.7)}45%{transform:scale(.7) rotate(-7deg)}55%{filter:brightness(0);transform:scale(.7) rotate(7deg)}70%{filter:brightness(3);transform:scale(1.18)}100%{filter:none;transform:none}}
+.join b{font-size:20px}.join .row{margin-top:10px}.join .btn{min-height:50px;font-size:16px}
+.grow{display:flex;align-items:center;gap:12px;background:var(--paper);border:3px solid var(--line);border-radius:14px;padding:8px 14px;margin-bottom:10px;font-weight:700}
+.stars{color:#b87a00;letter-spacing:.06em}.stars i{font-style:normal;color:#b9c6cc}
+.area{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px;margin:14px 0 6px}.area .full{background:var(--gold);border:2px solid var(--line);border-radius:7px;padding:0 8px;font-size:13px}
+.zk{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.zk button{aspect-ratio:1/1.22;background:var(--paper);border:3px solid var(--line);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.1;position:relative;overflow:hidden}
+.zk button canvas{width:78%!important;height:auto!important}
+.zk button.no{background:#ffffff66;border-style:dashed;border-color:#23313a66}.zk button.no canvas{filter:brightness(0);opacity:.28}
+.zk button.gold,.mcard.gold{background:linear-gradient(135deg,#ffe9a0,#f7c548 45%,#fff3c4 55%,#f2b134)}
+.zk button.pal::after{content:"いっしょ";position:absolute;top:0;left:0;right:0;background:var(--red);color:#fff;font-size:10px;font-weight:700;line-height:15px}
+.mcard{background:var(--paper);border:3px solid var(--line);border-radius:14px;padding:16px 14px;text-align:center}.mcard canvas{display:block;margin:0 auto 8px}
+.mcard.no canvas{filter:brightness(0);opacity:.3}
+.dotb{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-radius:3px;margin-right:8px}
 /* キャラ・きろく */
 .chars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .chars button{aspect-ratio:1;background:var(--paper);border:3px solid var(--line);border-radius:12px;display:grid;place-content:center;font-size:12px}
@@ -111,13 +129,14 @@ h2{font-size:20px;margin:0}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:15px;opacity:0;transition:.2s;pointer-events:none;max-width:88vw;z-index:9}
 #toast.on{opacity:1}
 @media (max-height:700px){.arena{flex-basis:140px;min-height:128px}.ch button{min-height:60px}.ch,.think{min-height:130px}.q{min-height:88px}}
-@media (prefers-reduced-motion:reduce){.fig canvas,.hitL,.hitR,.hurt,.dmg{animation-duration:.01s!important;animation-iteration-count:1!important}.dmg{animation-duration:.8s!important}}
+@media (prefers-reduced-motion:reduce){.join canvas,.fig canvas,.hitL,.hitR,.hurt,.dmg{animation-duration:.01s!important;animation-iteration-count:1!important}.dmg{animation-duration:.8s!important}}
 </style>
 </head>
 <body>
 <div id="app"></div><div id="toast" role="status"></div>
 <script src="words.js"></script>
 <script src="sprites.js"></script>
+<script src="monsters.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,8 +7,15 @@ const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6
 
 /* ---------- 保存 ---------- */
 const DEF={st:{},hero:'brave',hero2:'knight',ph:{},stage:1,days:{},first:{n:0,ok:0},set:{snd:1,think:1.2,max:6,hand:1}};
-let S=JSON.parse(JSON.stringify(DEF));
-try{const x=JSON.parse(localStorage.getItem('wb-save')||'{}');S={...S,...x,set:{...DEF.set,...(x.set||{})}}}catch(e){}
+const D0={rv:0,vs:0,rw:0,pf:0};
+// 保存データの形をそろえる。なかま機能より前のデータは、もう倒したてきを仲間に入れて引きつぐ
+function norm(x){
+  const s={...JSON.parse(JSON.stringify(DEF)),...x,set:{...DEF.set,...(x.set||{})},cnt:{...D0,...(x.cnt||{})},pal:x.pal||'',mon:x.mon||{}};
+  if(!x.mon)for(let n=1;n<s.stage;n++){const f=n%5===0?BOSSES[(n/5-1)%BOSSES.length]:FOES[(n-1-Math.floor(n/5))%FOES.length],m=MON.find(m=>m.n===f.n);if(m&&!s.mon[m.id])s.mon[m.id]={d:0,w:[],g:1}}
+  return s;
+}
+let S=norm({});
+try{S=norm(JSON.parse(localStorage.getItem('wb-save')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('wb-save',JSON.stringify(S))}catch(e){toast('保存できませんでした')}};
 const D=window.WORDS;
 const day=()=>S.days[today()]||(S.days[today()]={b:0,ok:0,ng:0});
@@ -26,7 +33,7 @@ const weak=()=>D.words.filter(w=>{const s=S.st[w.w];return s&&s.x>0&&s.b<2}).sor
 let AC;
 function beep(seq){if(!S.set.snd)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime;
   for(const[f,d,ty]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'square';o.frequency.value=f;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);t+=d*.75}}catch(e){}}
-const SE={ok:()=>beep([[660,.07],[990,.12]]),big:()=>beep([[520,.06],[780,.06],[1170,.2]]),ng:()=>beep([[190,.12,'sawtooth'],[130,.2,'sawtooth']]),win:()=>beep([[523,.12],[659,.12],[784,.12],[1046,.35]]),lose:()=>beep([[392,.18],[330,.18],[262,.4]]),tap:()=>beep([[440,.04]])};
+const SE={ok:()=>beep([[660,.07],[990,.12]]),big:()=>beep([[520,.06],[780,.06],[1170,.2]]),ng:()=>beep([[190,.12,'sawtooth'],[130,.2,'sawtooth']]),win:()=>beep([[523,.12],[659,.12],[784,.12],[1046,.35]]),lose:()=>beep([[392,.18],[330,.18],[262,.4]]),tap:()=>beep([[440,.04]]),join:()=>beep([[523,.09],[523,.09],[784,.14],[698,.09],[1046,.4]])};
 let voice;const pick=()=>{const v=speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));voice=v.find(x=>/Samantha|Ava|Allison|Google US/i.test(x.name))||v[0]};
 if('speechSynthesis'in window){pick();speechSynthesis.onvoiceschanged=pick}
 function say(t,force){if(!('speechSynthesis'in window)||(!S.set.snd&&!force))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[～~]/g,' ').replace(/人/g,'someone').replace(/（.*?）/g,''));u.lang='en-US';if(voice)u.voice=voice;u.rate=.92;speechSynthesis.speak(u)}catch(e){}}
@@ -66,7 +73,8 @@ function build(n){
   const t=today(),W=shuf(D.words),s=w=>S.st[w.w];
   const wk=weak().filter(w=>stat(w.w).d<=t),due=W.filter(w=>s(w)&&s(w).d<=t&&!wk.includes(w)).sort((a,b)=>stat(a.w).d-stat(b.w).d);
   const fresh=shuf(D.words.filter(w=>!s(w)).slice(0,20));
-  const out=[...wk.slice(0,4),...due.slice(0,3)];
+  const pw=new Set((S.mon[S.pal]||{w:[]}).w),pd=due.filter(w=>pw.has(w.w)).slice(0,4);
+  const out=[...wk.slice(0,4),...pd,...due.filter(w=>!pd.includes(w)).slice(0,3)].slice(0,n);
   for(const w of[...fresh,...due,...wk,...W])if(out.length<n&&!out.includes(w))out.push(w);
   return shuf(out);
 }
@@ -75,37 +83,57 @@ function build(n){
 let TM=[];const later=(f,ms)=>{const i=setTimeout(f,ms);TM.push(i);return i},stop=()=>{TM.forEach(clearTimeout);TM=[]};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
 const heroOf=(p)=>{const id=p===2?S.hero2:S.hero;return id==='photo'&&S.ph[p]?{img:S.ph[p],body:HEROES[p===2?'knight':'brave'],n:'しゃしん'}:HEROES[id]||HEROES.brave};
-const foeOf=n=>n%5===0?{...BOSSES[(n/5-1)%BOSSES.length],boss:1}:FOES[(n-1-Math.floor(n/5))%FOES.length];
+
+/* ---------- なかま ---------- */
+// つぎのてき＝まだ仲間でない番号の小さいもの。全部そろったら、★の少ないものとまた会う
+const LAP=ALL.filter(m=>m.v<3);
+function nextFoe(){const f=LAP.find(m=>!S.mon[m.key]);if(f)return f;const lo=Math.min(...LAP.map(m=>S.mon[m.key].g)),l=LAP.filter(m=>S.mon[m.key].g===lo);return l[S.stage%l.length]}
+const owned=()=>ALL.filter(m=>S.mon[m.key]).length;
+const sums=()=>({...S.cnt,days:Object.values(S.days).filter(d=>d.b>0).length,ok:D.words.filter(w=>stat(w.w).b>=3).length});
+// ★2＝持っていることばの半分が2回つづけて正解（日をあけて）／★3＝8割を「おぼえた」。一度ついた★はへらない
+function starOf(m){const n=m.w.length,c=k=>m.w.filter(w=>stat(w).b>=k).length;return!n?1:c(3)>=Math.ceil(n*.8)?3:c(2)>=Math.ceil(n*.5)?2:1}
+const stars=g=>`<span class="stars" role="img" aria-label="ほし${g}つ">${'★'.repeat(g)}<i>${'★'.repeat(3-g)}</i></span>`;
+// バトルのあとに1回よぶ。仲間入りと成長をまとめて返す
+function party(foe,log){
+  const ws=log.map(g=>g.w.w),news=[],up=[];
+  const join=m=>{if(S.mon[m.key])return;S.mon[m.key]={d:today(),w:ws,g:1};news.push(m.key);if(!S.pal)S.pal=m.key};
+  if(foe)join(foe);const x=sums();SECRET.forEach(m=>{if(m.c(x)>=m.g)join(monOf(m.id))});
+  const p=S.mon[S.pal];if(p&&!p.w.length)p.w=ws;
+  for(const k in S.mon){const m=S.mon[k],g=starOf(m);if(g>m.g){m.g=g;if(!news.includes(k))up.push(k)}}
+  return{news,up};
+}
 const left=()=>D.exam?Math.round((new Date(D.exam+'T00:00')-new Date(new Date().toDateString()))/864e5):null;
 const unlock=()=>{beep([[1,.01]]);if('speechSynthesis'in window&&!unlock.d){unlock.d=1;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}};
 
 /* ---------- ホーム ---------- */
 function home(){
-  stop();const d=S.days[today()]||{b:0},l=left(),wk=weak().length,lock=S.set.max&&d.b>=S.set.max,f=foeOf(S.stage);
+  stop();const d=S.days[today()]||{b:0},l=left(),wk=weak().length,lock=S.set.max&&d.b>=S.set.max,f=nextFoe(),pal=monOf(S.pal);
   app.innerHTML=`<div class="top"><div class="day">きょう ${[0,1,2].map(i=>`<span class="dot ${d.b>i?'on':''}"></span>`).join('')}</div>
    ${l!=null&&l>=0?`<div class="day">本番まで ${l}日</div>`:''}</div>
   <h1>ワードブレイブ</h1><div class="sub">${esc(D.title)}（${D.words.length}語）</div>
   <div class="scene" id="sc"></div>
   <div class="stack">
-   <button class="btn main" id="go" ${lock?'disabled':''}><span>たたかう<small>${lock?'きょうはここまで。つづきは明日':`ステージ${S.stage}　${f.n}${f.boss?'（ボス）':''}`}</small></span></button>
+   <button class="btn main" id="go" ${lock?'disabled':''}><span>たたかう<small>${lock?'きょうはここまで。つづきは明日':`No.${f.no} ${f.n}${f.boss?'（ボス）':''}${S.mon[f.key]?'':'を なかまにする'}`}</small></span></button>
    <button class="btn" id="vs2"><span>2人でたいせん<small>1台を机において、むかいあって早おし</small></span></button>
-   <button class="btn" id="wk" ${wk<4||lock?'disabled':''}><span>リベンジ<small>${wk<4?'まちがえた語が4つたまると、あそべる':`まちがえた ${wk}語だけでたたかう`}</small></span></button>
+   <div class="row"><button class="btn" id="mon"><span>なかま<small>${owned()} / ${ALL.length}</small></span></button>
+   <button class="btn" id="wk" ${wk<4||lock?'disabled':''}><span>リベンジ<small>${wk<4?'4語たまると開く':`まちがえた ${wk}語`}</small></span></button></div>
    <div class="row"><button class="btn c" id="ch">キャラ</button><button class="btn c" id="rec">きろく</button></div></div>`;
-  const sc=$('#sc'),a=sprite(heroOf(1),84),b=sprite(f,f.boss?116:84);a.style.left='12%';b.style.right='12%';sc.append(a,b);
+  const sc=$('#sc'),a=sprite(heroOf(1),84),b=sprite(f,f.boss?116:84);a.style.left=pal?'22%':'12%';b.style.right='9%';sc.append(a,b);if(pal){const c=sprite(pal,56);c.style.left='4%';sc.append(c)}
+  $('#mon').onclick=()=>zukan(0);
   $('#go').onclick=()=>{unlock();battle(build(10))};$('#vs2').onclick=()=>{unlock();vsMenu()};
   $('#wk').onclick=()=>{unlock();battle(shuf(weak().slice(0,10)),1)};$('#ch').onclick=()=>chars(1);$('#rec').onclick=record;
 }
 
 /* ---------- ひとりで ---------- */
 function battle(words,revenge){
-  stop();const f=revenge?{n:'まちがいの かげ',a:FOES[3].a,p:{v:'#8fa0b8',r:'#e4572e'}}:foeOf(S.stage),max=f.boss?155:Math.min(140,words.length*14);
+  stop();const f=revenge?{n:'まちがいの かげ',a:FOES[3].a,p:{v:'#8fa0b8',r:'#e4572e'}}:nextFoe(),pal=monOf(S.pal),max=f.boss?155:Math.min(140,words.length*14);
   const me={hp:100},en={hp:max},log=new Map();let Qs=words.map(w=>({w})),n=0,combo=0,busy=false;
   app.innerHTML=`<div class="battle"><div class="top"><button class="link" id="quit">やめる</button><div class="day" id="cnt"></div></div>
    <div class="bars"><div class="bar"><b><span>${esc(heroOf(1).n)}</span><span id="h1"></span></b><div class="hp" id="b1"><i></i></div></div>
    <div class="bar r"><b><span>${esc(f.n)}</span><span id="h2"></span></b><div class="hp" id="b2"><i></i></div></div></div>
    <div class="arena ${f.boss?'boss':''}" id="ar"><div class="fig l"></div><div class="fig r"></div></div>
    <div class="q" id="q"></div><div class="time"><i id="tm"></i></div><div class="ch" id="c"></div></div>`;
-  const L=$('.fig.l'),Rr=$('.fig.r'),ar=$('#ar');L.append(sprite(heroOf(1),88));Rr.append(sprite(f,f.boss?124:88));
+  const L=$('.fig.l'),Rr=$('.fig.r'),ar=$('#ar');L.append(sprite(heroOf(1),88));let P;if(pal){P=document.createElement('div');P.className='fig p';P.append(sprite(pal,56));ar.append(P);L.classList.add('two')}Rr.append(sprite(f,f.boss?124:88));
   $('#quit').onclick=home;
   const bars=()=>{$('#h1').textContent=Math.max(0,me.hp);$('#h2').textContent=Math.max(0,en.hp);
     $('#b1 i').style.width=Math.max(0,me.hp)+'%';$('#b2 i').style.width=Math.max(0,en.hp/max*100)+'%';$('#b1').classList.toggle('low',me.hp<35);$('#b2').classList.toggle('low',en.hp/max<.3)};
@@ -127,7 +155,7 @@ function battle(words,revenge){
     if(busy)return;busy=true;stop();const ok=i>=0&&q.ch[i]===q.w,tm=$('#tm');tm.style.transition='none';tm.style.transform=`scaleX(${Math.max(0,1-sec/q.lim)})`;
     mark(q.w,ok,q.rev);const g=log.get(q.w.w)||{w:q.w,miss:0};if(!ok)g.miss++;g.ok=ok;log.set(q.w.w,g);save();
     $$('#c button').forEach((b,k)=>{b.disabled=true;b.classList.add(q.ch[k]===q.w?'ok':k===i?'ng':'dim')});$('#q').innerHTML=qHtml(q,1);
-    if(ok){combo++;const d=(12+(sec<4?2:0)+Math.min(combo-1,3))*(q.rev?2:1);en.hp-=d;anim(L,'hitL');setTimeout(()=>anim(Rr,'hurt'),150);pop('right',d,q.rev);q.rev?SE.big():SE.ok();cmb();bars();
+    if(ok){combo++;const d=(12+(sec<4?2:0)+Math.min(combo-1,3))*(q.rev?2:1)+(q.rev&&P?5:0);if(q.rev){S.cnt.rv++;save();if(P)anim(P,'hitL')}en.hp-=d;anim(L,'hitL');setTimeout(()=>anim(Rr,'hurt'),150);pop('right',d,q.rev);q.rev?SE.big():SE.ok();cmb();bars();
       if(q.t!=='listen')setTimeout(()=>say(q.w.w),180);later(next,1150)}
     else{combo=0;cmb();const d=f.boss?20:17;me.hp-=d;anim(Rr,'hitR');setTimeout(()=>anim(L,'hurt'),150);pop('left',d);SE.ng();bars();
       if(g.miss<3)Qs.splice(Math.min(2,Qs.length),0,{w:q.w,rev:1});
@@ -137,7 +165,8 @@ function battle(words,revenge){
   function end(){
     stop();const win=en.hp<=0||(me.hp>0&&me.hp/100>=en.hp/max);(win?Rr:L).classList.add('ko');win?SE.win():SE.lose();
     const b=document.createElement('div');b.className='banner';b.textContent=win?'かち！':'まけ…';ar.append(b);
-    day().b++;if(win&&!revenge)S.stage++;save();later(()=>result([...log.values()],win,revenge),1300);
+    const lg=[...log.values()];day().b++;if(win){if(revenge)S.cnt.rw++;else{S.stage++;if(lg.every(g=>!g.miss))S.cnt.pf++}}
+    const nw=party(win&&!revenge?f:null,lg);save();later(()=>result(lg,win,revenge,nw),1300);
   }
 }
 const ansHtml=w=>`<div class="pair"><span class="en">${esc(show(w))}</span>　${esc(w.b)}</div><div class="ex"><span class="en">${esc(w.e)}</span><br><span class="sub">${esc(w.j)}</span></div>`;
@@ -145,14 +174,20 @@ function picSvg(p){const C=['#e4572e','#2e86de','#27ae60','#f39c12','#555555'],f
   return`<svg class="pic" viewBox="0 0 600 400" role="img" aria-label="${esc(p[0])}"><defs>${C.map(v=>`<marker id="ah_${v.slice(1)}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${v}"/></marker>`).join('')}</defs><rect width="600" height="400" fill="#fffdf6"/><rect width="600" height="52" fill="#ffe9a8"/><text x="300" y="27" font-size="${fs(p[0],26)}" font-weight="bold" fill="#5a3b00" text-anchor="middle" dominant-baseline="central">${esc(p[0])}</text>${p[2]}<rect y="350" width="600" height="50" fill="#e3f0ff"/><text x="300" y="375" font-size="${fs(p[1],24)}" font-weight="bold" fill="#123a66" text-anchor="middle" dominant-baseline="central">${esc(p[1])}</text></svg>`}
 const itemHtml=(w,x)=>`<button class="item ${x?'x':''}" data-say="${esc(w.w)}"><span class="en">${esc(show(w))}</span>　<span class="m">${esc(w.b)}</span><div class="sub">${esc(w.e)}</div></button>`;
 const bindSay=()=>$$('[data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say,1));
-function result(log,win,revenge){
+function result(log,win,revenge,nw={news:[],up:[]}){
   const ng=log.filter(g=>g.miss),ok=log.filter(g=>!g.miss),b=day().b,lock=S.set.max&&b>=S.set.max;
   app.innerHTML=`<div class="top"><h2>${win?'かち！':'おしい！ もう一度いどめる'}</h2><div class="day">きょう ${b}回</div></div>
+  ${nw.news.map(k=>{const m=monOf(k),a=m.v<3&&LAP.filter(x=>x.v===m.v&&x.area===m.area);return`<div class="join" data-join="${k}"><b>${esc(m.n)}が なかまに なった！</b><div class="sub"><span class="en">${esc(m.en)}</span>　${m.v<3?KINDS[m.v]:'まぼろし'} No.${m.no}（${owned()} / ${ALL.length}）</div>${a&&a.every(x=>S.mon[x.key])?`<div style="font-weight:700;margin-top:6px">${AREAS[m.area]}が ぜんぶ そろった！</div>`:''}<div class="row"><button class="btn c" data-take="${k}">${S.pal===k?'いっしょ！':'つれていく'}</button><button class="btn c" data-card="${k}">カードを見る</button></div></div>`}).join('')}
+  ${nw.up.map(k=>`<div class="grow" data-grow="${k}"><span>${esc(monOf(k).n)}が そだった！<br>${stars(S.mon[k].g)}${S.mon[k].g===3?'　きんいろの カードに なった':''}</span></div>`).join('')}
   <div class="stat" style="margin-bottom:14px"><div><b>${ok.length}</b>一発で正解</div><div><b>${ng.filter(g=>g.ok).length}</b>リベンジ成功</div><div><b>${ng.filter(g=>!g.ok).length}</b>つぎにねらう</div></div>
   ${ng.length?`<h2 style="font-size:17px;margin-bottom:8px">まちがえた語（おすと声が出る）</h2><div class="list">${ng.map(g=>itemHtml(g.w,1)).join('')}</div>`:'<div class="ans">1つもまちがえなかった。</div>'}
   <div class="stack" style="margin:18px 0 20px">${b===3?'<div class="ans" style="background:#fff1c9">きょうのぶん、クリア。ここでやめてもいい。</div>':''}
   ${lock?'<div class="ans">きょうはここまで。つづきは明日。</div>':`<button class="btn main" id="ag"><span>${win&&!revenge?'つぎのてきへ':'もう一度たたかう'}</span></button>`}<button class="btn c" id="hm">ホーム</button></div>
   ${ok.length?`<h2 style="font-size:17px;margin-bottom:8px">一発で正解した語</h2><div class="list">${ok.map(g=>itemHtml(g.w)).join('')}</div>`:''}`;
+  $$('[data-join]').forEach(e=>e.prepend(sprite(monOf(e.dataset.join),112)));$$('[data-grow]').forEach(e=>e.prepend(sprite(monOf(e.dataset.grow),52)));
+  $$('[data-take]').forEach(b=>b.onclick=()=>{S.pal=b.dataset.take;save();SE.tap();$$('[data-take]').forEach(x=>x.textContent=x.dataset.take===S.pal?'いっしょ！':'つれていく')});
+  $$('[data-card]').forEach(b=>b.onclick=()=>card(b.dataset.card,()=>result(log,win,revenge,nw)));
+  if(nw.news.length&&result.seen!==nw)later(()=>{SE.join();later(()=>say(monOf(nw.news[0]).en),700)},800);result.seen=nw;
   scrollTo(0,0);bindSay();$('#hm').onclick=home;if($('#ag'))$('#ag').onclick=()=>battle(build(10));
 }
 
@@ -196,11 +231,33 @@ function versus(){
     say(q.w.w);later(next,2300);
   }
   function end(){
-    stop();over=true;day().b++;save();const r=hp[0]===hp[1]?-1:hp[0]>hp[1]?0:1;SE.win();
+    stop();over=true;day().b++;S.cnt.vs++;const lg=[...log.values()],nw=party(null,lg);save();const r=hp[0]===hp[1]?-1:hp[0]>hp[1]?0:1;SE.win();
     H.forEach((h,i)=>{msg(i,r<0?'ひきわけ':r===i?'かち！':'おしい！');$('.ch',h).innerHTML=i?'<div class="think">おつかれさま</div>':'<button data-a="1">もう一戦</button><button data-a="0">おわる</button>'});
     if(r>=0)F[1-r].classList.add('ko');
-    $$('.dn .ch button',v).forEach(b=>b.onclick=()=>{v.remove();+b.dataset.a?versus():result([...log.values()],r!==1,1)});
+    $$('.dn .ch button',v).forEach(b=>b.onclick=()=>{v.remove();+b.dataset.a&&!nw.news.length?versus():result(lg,r!==1,1,nw)});
   }
+}
+
+/* ---------- ずかん ---------- */
+function zukan(v){
+  stop();const L=v<3?LAP.filter(m=>m.v===v):ALL.filter(m=>m.v===3),cnt=a=>a.filter(m=>S.mon[m.key]).length,gold=Object.values(S.mon).filter(m=>m.g===3).length;
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button><div class="day">きんいろ ${gold}</div></div><h2>なかま　${owned()} / ${ALL.length}</h2>
+  <div class="seg" style="margin:12px 0 4px">${[...KINDS,'まぼろし'].map((t,i)=>`<button data-v="${i}" class="${i===v?'on':''}">${t}</button>`).join('')}</div><div id="zz"></div>
+  <p class="sub" style="margin-top:16px">${v<3?'たたかって勝つと、なかまになる。なかまは、そのとき出た ことばを 持っている。ことばを おぼえると ★がふえて、★3つで きんいろになる。つれていくと、その子のことばが 先に出る。':'まぼろしは、じょうけんを みたすと 自分から 来る。カードを おすと ヒントが 見える。'}</p>`;
+  const z=$('#zz');(v<3?AREAS.map((a,i)=>[a,L.filter(m=>m.area===i)]):[['まぼろし',L]]).forEach(([a,ms])=>{const c=cnt(ms),h=document.createElement('div'),g=document.createElement('div');h.className='area';g.className='zk';
+    h.innerHTML=`<span>${a}</span><span class="${c===ms.length?'full':'sub'}">${c===ms.length?'コンプリート':`${c} / ${ms.length}`}</span>`;
+    ms.forEach(m=>{const o=S.mon[m.key],b=document.createElement('button');b.className=(o?o.g===3?'gold':'':'no')+(S.pal===m.key?' pal':'');b.setAttribute('aria-label',o?m.n:`No.${m.no} まだ`);b.append(sprite(m,56));const t=document.createElement('span');t.innerHTML=o?stars(o.g):`No.${m.no}`;b.append(t);b.onclick=()=>{SE.tap();card(m.key,()=>zukan(v))};g.append(b)});z.append(h,g)});
+  scrollTo(0,0);$('#bk').onclick=home;$$('.seg button').forEach(b=>b.onclick=()=>zukan(+b.dataset.v));
+}
+function card(k,back){
+  stop();const m=monOf(k),o=S.mon[k],ws=o?o.w.map(x=>D.words.find(w=>w.w===x)).filter(Boolean):[],C=b=>b>=3?'var(--green)':b>=1?'var(--gold)':b===0?'var(--red)':'#fff',need=o&&Math.ceil(o.w.length*(o.g===1?.5:.8)),have=o&&o.w.filter(x=>stat(x).b>=(o.g===1?2:3)).length;
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button><div class="day">No.${m.no}</div></div>
+  <div class="mcard ${o?o.g===3?'gold':'':'no'}" id="cd">${o?`<h2>${esc(m.n)}</h2><button class="link en" data-say="${esc(m.en)}">🔊 ${esc(m.en)}</button><div style="font-size:22px">${stars(o.g)}</div><p style="margin:8px 0 0;line-height:1.6">${esc(m.t)}</p><div class="sub" style="margin-top:6px">${m.v<3?`${AREAS[m.area]}・${KINDS[m.v]}`:'まぼろし'}${o.d?`　${new Date(o.d*864e5).toLocaleDateString('ja-JP',{timeZone:'UTC',month:'long',day:'numeric'})}に なかまになった`:''}</div>`
+   :`<h2>？？？</h2><p style="margin:8px 0 0;line-height:1.6">${m.v<3?(nextFoe().key===k?'つぎの たたかいで 会える。':`${AREAS[m.area]}に いる。番号の じゅんに 出てくる。`):`<b>${esc(m.h)}</b><br>いま ${Math.min(m.g,m.c(sums()))} / ${m.g}`}</p>`}</div>
+  ${o?`<div class="stack" style="margin:16px 0"><button class="btn c ${S.pal===k?'':'main'}" id="tk" ${S.pal===k?'disabled':''}>${S.pal===k?'いっしょ！':'つれていく'}</button>
+  ${o.g<3?`<div class="ans">${o.w.length?`${o.g===1?'★★まで：日をあけて 2回 思い出せた ことば':'★★★まで：「おぼえた」ことば'}　${Math.min(have,need)} / ${need}`:'まだ ことばを 持っていない。つれていくと、つぎの たたかいの ことばを おぼえる。'}</div>`:''}</div>
+  ${ws.length?`<h2 style="font-size:17px;margin-bottom:8px">持っている ことば（おすと声が出る）</h2><div class="list">${ws.map(w=>itemHtml(w).replace('<span class="en">',`<i class="dotb" style="background:${C(stat(w.w).b)}"></i><span class="en">`)).join('')}</div><div class="leg" style="margin:10px 0 4px"><span><i style="background:var(--green)"></i>おぼえた</span><span><i style="background:var(--gold)"></i>もう少し</span><span><i style="background:var(--red)"></i>ねらう</span></div>`:''}`:''}`;
+  $('#cd').prepend(sprite(m,144));scrollTo(0,0);bindSay();$('#bk').onclick=back;if($('#tk'))$('#tk').onclick=()=>{S.pal=k;save();SE.tap();card(k,back)};
 }
 
 /* ---------- キャラ ---------- */
@@ -250,7 +307,7 @@ function record(){
 }
 function load(x){
   if(x.app!=='wordbrave'||x.kind!=='save')throw 0;
-  if(!confirm('いまのきろくを、ファイルのきろくに置きかえますか？'))return;S={...DEF,...x.data,ph:S.ph,set:{...DEF.set,...x.data.set}};save();home();toast('きろくをもどしました');
+  if(!confirm('いまのきろくを、ファイルのきろくに置きかえますか？'))return;S=norm({...x.data,ph:S.ph});save();home();toast('きろくをもどしました');
 }
 home();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
