@@ -6,11 +6,13 @@ const app=$('#app');
 const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
 
 /* ---------- 保存 ---------- */
-const DEF={st:{},hero:'brave',hero2:'knight',ph:{},stage:1,days:{},first:{n:0,ok:0},set:{snd:1,think:1.2,max:6,hand:1}};
+const DEF={st:{},hero:'brave',hero2:'knight',ph:{},stage:1,days:{},first:{n:0,ok:0},set:{snd:1,think:1.2,max:0,hand:1}};
 const D0={rv:0,vs:0,rw:0,pf:0};
 // 保存データの形をそろえる。なかま機能より前のデータは、もう倒したてきを仲間に入れて引きつぐ
 function norm(x){
   const s={...JSON.parse(JSON.stringify(DEF)),...x,set:{...DEF.set,...(x.set||{})},cnt:{...D0,...(x.cnt||{})},pal:x.pal||'',mon:x.mon||{}};
+  // 2026-12-15 親の決定で1日の上限をなくす（前の既定6回のままの端末も一度だけ「なし」にする。あとで変えるのは自由）
+  if(!x.m1){s.set.max=0;s.m1=1}
   if(!x.mon)for(let n=1;n<s.stage;n++){const f=n%5===0?BOSSES[(n/5-1)%BOSSES.length]:FOES[(n-1-Math.floor(n/5))%FOES.length],m=MON.find(m=>m.n===f.n);if(m&&!s.mon[m.id])s.mon[m.id]={d:0,w:[],g:1}}
   return s;
 }
