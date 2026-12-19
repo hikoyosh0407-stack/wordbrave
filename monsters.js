@@ -1,6 +1,6 @@
 // なかま図鑑のデータ。絵・名前・説明文はすべて自作。絵の形は sprites.js と同じ（左半分8文字×16行）。
 const _f=n=>[...FOES,...BOSSES].find(x=>x.n===n);
-const AREAS=['はらっぱ','どうくつ','うみ','おばけやしき','うちゅう'];
+const AREAS=['はらっぱ','どうくつ','うみ','おばけやしき','うちゅう','ゆきのくに'];
 // 並び＝出てくる順。5つごとに1エリア、5番目がボス。id は保存に使うので変えない
 const MON=[
 {id:'jelly',..._f('ゼリー'),en:'jelly',t:'おすと へこむ。ひっぱると のびる。'},
@@ -27,7 +27,12 @@ const MON=[
 {id:'ufo',n:'ユーフォー',en:'UFO',t:'ちゅうしゃじょうを さがして 3周している。',p:{m:'#9fb4c6',g:'#8be0a4',q:'#5d7488'},a:['........','........','.....kkk','....kggg','...kgggg','...kggkg','...kggkg','...kgggg','..kkkkkk','.kmmmmmm','kmymmymm','kqqqqqqq','.kkkkkkk','....kqqq','.....kkk','........']},
 {id:'star',n:'ほしのこ',en:'star',t:'ねがいごとは 1日 3つまで。',p:{y:'#ffd34d'},a:['.......k','......ky','......ky','.....kyy','kkkkkkyy','kyyyyyyy','.kyyyyyy','..kyykyy','...kykyy','...kyyyy','..kyyykk','..kyyyyy','.kyyyyyy','.kyyyykk','.kyykk..','.kkk....']},
 {id:'alien',n:'うちゅうじん',en:'alien',t:'地球の ことばを べんきょう中。いまは 英語の 3級。',p:{g:'#8fd06a',v:'#7a5ab8'},a:['..k.....','.kgk....','..kk....','...kkkkk','.kkggggg','kggggggg','kgkkkggg','kgkwkkgg','kggkkkgg','.kgggggg','..kggggk','...kkggg','....kkkk','..kkvvvv','.kgkvvvv','.kkkkkkk']},
-{id:'galaxy',boss:1,n:'ギンガロボ',en:'galaxy robot',t:'うちゅうの ぬし。でんちは 単3が 4本。',p:{m:'#7d8fd6',q:'#4d5aa0',c:'#7df0e0'},a:['k.....kk','kk..kkmm','kyk.kmmm','.kykkmmm','..kkmmmm','..kmkkkk','..kmkcck','..kmkkkk','..kkmmmk','kkkkkkkk','kmmkqqqq','kmmkqqcc','kqqkqqcc','kmmkkqqq','kkkkmmkk','...kkkk.']}];
+{id:'galaxy',boss:1,n:'ギンガロボ',en:'galaxy robot',t:'うちゅうの ぬし。でんちは 単3が 4本。',p:{m:'#7d8fd6',q:'#4d5aa0',c:'#7df0e0'},a:['k.....kk','kk..kkmm','kyk.kmmm','.kykkmmm','..kkmmmm','..kmkkkk','..kmkcck','..kmkkkk','..kkmmmk','kkkkkkkk','kmmkqqqq','kmmkqqcc','kqqkqqcc','kmmkkqqq','kkkkmmkk','...kkkk.']},
+{id:'seal',n:'アザラシ',en:'seal',t:'氷の上で ごろごろ。起きているのか ねているのか、だれも 知らない。',p:{g:'#9fb3c4',r:'#f5a3b5'},a:['........','....kkkk','..kkgggg','.kgggggg','kggggggg','kggkkggg','kggkwggg','kggggwwk','kgggwwww','kggrwwww','kkggwwww','kgkggwww','kggkgggg','.kkkgggg','...kkkkk','........']},
+{id:'polarbear',n:'シロクマ',en:'polar bear',t:'雪の日に かくれんぼをすると、ぜったいに 見つからない。',p:{b:'#f4f8fb',i:'#d3e1ea',r:'#f5a3b5'},a:['.kkk....','kbbbkkkk','kbrbbbbb','.kbbbbbb','.kbbbbbb','kbbkkbbb','kbbkwbbb','kbbbbiii','kbrbiikk','.kbbiiik','..kkbiii','.kbbkkkk','kbbbbbbb','kbbkbbbb','.kkbbbkk','...kkk..']},
+{id:'snowfox',n:'ゆきギツネ',en:'snow fox',t:'雪に 足あとで 字を 書く。きのうは「おなか すいた」。',p:{o:'#a9cbe8',p:'#f5a3b5'},a:['.k......','.kk.....','.kok....','.kpokkkk','.kpooooo','.koooooo','kooooooo','kookkooo','kookwooo','kwwwoooo','.kwwwwwk','..kwwwww','...kkkkk','..koooww','..kookww','...kkkkk']},
+{id:'reindeer',n:'トナカイ',en:'reindeer',t:'12月24日の夜だけ、かならず るすに している。',p:{a:'#8a5a34',f:'#b07a4a',t:'#e8cfa8',r:'#e4572e'},a:['a..a....','aa.a....','.aaa.a..','..aaaa..','...kkkkk','.kkkffff','kffkffff','.kkfffff','..kfkkff','..kfkwff','..kfffff','..kffttt','..kfttrr','..kfttrr','...ktttt','....kkkk']},
+{id:'yeti',boss:1,n:'イエティ',en:'yeti',t:'ゆきのくにの ぬし。じつは こたつが 大すき。',p:{b:'#e6f1f8',v:'#7fa8cc',y:'#f2c14e'},a:['.yk.kkkk','.yykbbbb','.kbbbbbb','.kbbvvvv','.kbvvvvv','.kbvwkvv','.kbvkkvv','.kbvvvvv','kkbvkkkk','kbbvkwkk','kbbbvkkk','kbbkbbbb','kbbkbbbb','kvvkbbbb','.kkkbbkk','...kkkk.']}];
 // まぼろし＝たたかうと出るのではなく、条件をみたすと自分から来る。c(今の数) が g に届いたら仲間
 const SECRET=[
 {id:'snowman',n:'ゆきだるま',en:'snowman',t:'とけないように、毎日 すこしずつ 来る。',h:'7日 あそぶ（つづけてでなくていい）',g:7,c:x=>x.days,p:{r:'#e4572e',b:'#3d6f9e',o:'#f2a134',i:'#dbeaf2'},a:['...kkkkk','...kbbbb','...krrrr','..kkkkkk','..kwwwww','..kwwkww','..kwwkww','..kwwwwo','..kiwwww','..krrrrr','.kwwrrww','.kwwwwww','kwwwwwwk','kwwwwwww','kiiwwwwk','.kkkkkkk']},
@@ -35,7 +40,10 @@ const SECRET=[
 {id:'lovebird',n:'ハートドリ',en:'lovebird',t:'2人で いると、歌いだす。',h:'「2人でたいせん」を 3回 する',g:3,c:x=>x.vs,p:{p:'#f6a5bf',r:'#e4567e',o:'#f2a134'},a:['...kk...','..krrk.k','..krrrkr','...krrrr','....krrr','.....krr','...kkkkk','..kppppp','.kpppppp','.kppkppp','.kppkppo','kkpppppo','krkppppp','krrkpppp','.kkkpppp','...kkokk']},
 {id:'phoenix',n:'ふしちょう',en:'phoenix',t:'たおれても、もう一度 立つ。そのたびに 強くなる。',h:'🔥リベンジの問題に 30回 正解する',g:30,c:x=>x.rv,p:{r:'#f0572e',o:'#ffb02e'},a:['......k.','.....kok','k....kro','kk...kkr','kok.kkrr','kookkrrr','koorkrkr','krorkrrr','kroorkry','.krookrr','.kkrrkoo','..kkrkoo','...kkkoo','....krkk','...kokko','...kk.kk']},
 {id:'kingjelly',n:'キングゼリー',en:'king jelly',t:'1つも まちがえない 日が、たまに ある。',h:'1つも まちがえずに 勝つ',g:1,c:x=>x.pf,p:{g:'#7fd6c2',r:'#e4572e'},a:['...ky.ky','...kyyyy','...kyryy','..kkkkkk','.kgggggg','kggggggg','kggwwggg','kgwwwwgg','kgwwkwgg','kgwwkwgg','kggwwggg','kggggggg','kggkkkkk','kggggggg','.kgkggkg','..k.kk.k']},
-{id:'book',n:'ほんのせい',en:'book spirit',t:'おぼえた ことばだけが 書いてある 本。',h:'おぼえた語を 50 にする',g:50,c:x=>x.ok,p:{c:'#2f7fb8',t:'#fffdf0',r:'#f5a3b5'},a:['........','..kkkk..','kkttttkk','kcttttlk','kctttttk','kcttkttk','kcttkttk','kctttttk','kcrrtttk','kctttttk','kctllltk','kctttttk','kckkkktk','kccccckk','.kkkkkkk','........']}];
+{id:'book',n:'ほんのせい',en:'book spirit',t:'おぼえた ことばだけが 書いてある 本。',h:'おぼえた語を 50 にする',g:50,c:x=>x.ok,p:{c:'#2f7fb8',t:'#fffdf0',r:'#f5a3b5'},a:['........','..kkkk..','kkttttkk','kcttttlk','kctttttk','kcttkttk','kcttkttk','kctttttk','kcrrtttk','kctttttk','kctllltk','kctttttk','kckkkktk','kccccckk','.kkkkkkk','........']},
+{id:'owl',n:'ふくろうたんてい',en:'owl detective',t:'耳が とても いい。質問を さいごまで 聞いてから、ゆっくり 答える。',h:'「たんてい」で じけんを 4つ かいけつする',g:4,c:x=>x.dt,p:{h:'#7a5a3a',q:'#a9825a',f:'#b98d5e',b:'#efe0c4',o:'#f2a134'},a:['....kkkk','...khhhh','...khqhq','.kkkkkkk','..kfffff','.kfwwwff','.kwwwwwf','.kwwkkwf','.kwwkkwo','.kfwwwfo','.kffffff','.kqkfbfb','.kqkbfbf','.kqkffff','..kkffff','...kookk']},
+{id:'gargoyle',n:'とうの まもりびと',en:'gargoyle',t:'塔の上で ずっと 待っていた。さいしょの ことばは「おそい！」。',h:'「ことばの塔」を 10階まで のぼる',g:10,c:x=>x.tw,p:{g:'#8f9bb0'},a:['..k.....','..kk....','..kgkkkk','..kggggg','k.kggggg','kkkgkkgg','kgkgkygg','kggkgggg','kggkgwkk','kggkgggg','.kgkkkkk','..kggggg','.kggkggg','.kggkggg','.kkkkggk','...kkkkk']},
+{id:'unicorn',n:'ユニコーン',en:'unicorn',t:'ことばを 100こ 知っている人にしか 見えない。',h:'おぼえた語を 100 にする',g:100,c:x=>x.ok,p:{p:'#c3a6ff',r:'#f5a3b5'},a:['.......k','......ky','......ky','.kk...ky','.kwkkkyy','.kwwpppp','..kwwppp','..kwwwpp','..kwkwww','..kwkwww','..kwwwww','..kkwwww','...krrrr','...krkrr','...krrrr','....kkkk']}];
 const KINDS=['ふつう','いろちがい','よぞら'];
 for(const s of [...MON,...SECRET])if(s.a.length!==16||s.a.some(r=>r.length!==8))console.error('sprite',s.n,s.a.map(r=>r.length));
 // 色ちがい・よぞら：絵は同じで、色だけ計算で変える

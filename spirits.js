@@ -57,11 +57,25 @@ const SPIRITS=[
  a:spr({0:'.......y',1:'......oo',2:'.....ooo',3:'....okkk'})},
 {id:'dragonet',n:'りゅうのせいれい',en:'dragon spirit',r:4,c:'all',fx:'dmg',v:4,h:'ほかの せいれいを 5体 きんいろにする',need:x=>x.gd,g:5,
  t:'せいれいの 王さま。めったに すがたを 見せない。',p:{a:'#e85a4f',b:'#ffd166',o:'#8f2c1c'},
- a:spr({0:'...o....',1:'...oo...',2:'....o...',3:'....okkk',11:'okabaaaa',12:'.okaaaaa'})}];
+ a:spr({0:'...o....',1:'...oo...',2:'....o...',3:'....okkk',11:'okabaaaa',12:'.okaaaaa'})},
+// 2026-12-19 追加（父の依頼）。たんてい・ことばの塔・ゆきのくに と いっしょに 出した4体
+{id:'key',n:'かぎのせいれい',en:'key spirit',r:2,c:'tower',fx:'dmg',v:3,h:'「ことばの塔」を 5階まで のぼる',need:x=>x.tw,g:5,
+ t:'塔の とびらを ぜんぶ あけられる。じぶんの 家の かぎは よく なくす。',p:{a:'#e8c35a',b:'#f5a3b5',o:'#a87a1e'},
+ a:spr({0:'.....ooo',1:'.....o..',2:'.....ooo',3:'....okkk'})},
+{id:'lens',n:'むしめがねのせいれい',en:'magnifying glass spirit',r:2,c:'all',fx:'streak',v:2,h:'「たんてい」で じけんを 2つ かいけつする',need:x=>x.dt,g:2,
+ t:'小さな 手がかりも 見のがさない。じぶんの しっぽは まだ 見つけていない。',p:{a:'#9fd8c9',b:'#f5a3b5',o:'#4a5f8a',y:'#dff6ff'},
+ a:spr({6:'.koooaaa',7:'.oykyoaa',8:'.oykyooo',9:'.koooaaa',10:'.kaaakaa'})},
+{id:'snow',n:'ゆきのせいれい',en:'snow spirit',r:3,c:'all',fx:'shield',v:8,h:'「ゆきのくに」の なかまを 5体 あつめる',need:x=>x.sn,g:5,
+ t:'ふわっと つもって まもってくれる。夏は れいとうこに いる。',p:{a:'#eef7ff',b:'#f5a3b5',o:'#7fa8cc'},
+ a:spr({0:'.......o',1:'.....o.o',2:'......oo',3:'...ookkk',4:'..okaaaa'})},
+{id:'sun',n:'たいようのせいれい',en:'sun spirit',r:4,c:'all',fx:'dmg',v:4,h:'「ことばの塔」を 30階まで のぼる',need:x=>x.tw,g:30,
+ t:'塔の てっぺんで、毎朝 いちばんに 起きる。',p:{a:'#ffb02e',b:'#ff7a3d',o:'#ffdf6b'},
+ a:spr({0:'.......o',1:'..o....o',2:'...o..kk',3:'....okkk',7:'ookaawaa',12:'.okaaaaa'})}];
 for(const s of SPIRITS)if(s.a.length!==16||s.a.some(r=>r.length!==8))console.error('spirit',s.n,s.a.map(r=>r.length));
 // 効果のことば（Lvの大きさ n を入れて文にする）
-const FXT={dmg:(s,n)=>`${{all:'',名:'名詞の',動:'動詞の',形:'形容詞の',副:'副詞の',熟:'熟語の',gap:'穴うめの',listen:'聞く問題の',rev:'リベンジの',boss:'ボスへの'}[s.c]}正解で ダメージ +${n}`,
+const FXT={dmg:(s,n)=>`${{all:'',名:'名詞の',動:'動詞の',形:'形容詞の',副:'副詞の',熟:'熟語の',gap:'穴うめの',listen:'聞く問題の',rev:'リベンジの',boss:'ボスへの',tower:'ことばの塔の'}[s.c]}正解で ダメージ +${n}`,
   shield:(s,n)=>`バトルのはじめに シールド +${n}`,fast:(s,n)=>`4びょう以内の正解で ダメージ +${n}`,heal:(s,n)=>`🔥リベンジに正解すると HPが ${n} 回復`,
+  streak:(s,n)=>`3れんぞくで 正解するたびに HPが ${n} 回復`,
   guard:(s,n)=>`まちがえたとき 受けるダメージ −${n}`,combo:(s,n)=>`れんぞくボーナスの上限 +${n}`};
 // Lv：けいけんち 0・8・20・40・70。Lv5＝マスター（きんいろ）
 const SPXP=[0,8,20,40,70];

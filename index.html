@@ -143,6 +143,15 @@ h2{font-size:20px;margin:0}
 .slot.gold{background:linear-gradient(135deg,#ffe9a0,#f7c548 45%,#fff3c4 55%,#f2b134)}
 .xp{height:10px;border:2px solid var(--line);border-radius:5px;background:#fff;overflow:hidden;margin-top:6px}.xp i{display:block;height:100%;background:#8a4fa3}.xp.gold i{background:var(--gold)}
 .join.sp{background:linear-gradient(#e9e2ff,#fff1c9)}.chest{font-weight:800;font-size:14px;color:#8a4fa3;margin-bottom:2px}
+/* ことばの塔・たんてい（2026-12-19） */
+.arena.snow{background:linear-gradient(#b9d3ea 0 68%,#f4f9fd 68% 78%,#c3d8e8 78%)}.arena.tower{background:repeating-linear-gradient(#6f7fa0 0 18px,#66759a 18px 21px)}
+.tw{max-width:340px;margin:0 auto;width:100%}.roof{height:34px;background:var(--red);clip-path:polygon(50% 0,100% 100%,0 100%);margin:0 -4px}
+.fl{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:6px 14px;background:#dfe5f0;border:3px solid var(--line);border-bottom-width:0;text-align:left}.fl:last-child{border-bottom-width:3px}
+.fl b{min-width:48px;font-size:18px}.fl span{flex:1;font-weight:700}.fl small{display:block;font-weight:400;font-size:12px;color:var(--sub)}.fl.done{background:#cfead8}.fl.now{background:var(--gold)}.fl.now small{color:var(--ink)}.fl.no{opacity:1;color:#6b7986}.sil canvas{filter:brightness(0);opacity:.3}
+.item.cs.no{opacity:.6;border-style:dashed}.item.an{min-height:54px;font-size:18px;font-weight:700;box-shadow:0 4px 0 var(--line)}.item.an:disabled{color:inherit;box-shadow:none}
+.item.an.ok{background:#bdebcd;border-color:var(--green)}.item.an.ng{background:#f8cfc3;border-color:var(--red)}.item.an.dim{opacity:.5}
+.scene.tell{height:148px;margin:10px 0 14px;flex:none}.bub{position:absolute;right:4%;top:12px;width:56%;background:var(--paper);border:3px solid var(--line);border-radius:12px;padding:9px 12px;font-size:15px;font-weight:700;line-height:1.5}
+.talk{animation:bob .35s steps(2) infinite}
 @media (prefers-reduced-motion:reduce){.join canvas,.fig canvas,.spf,.spg,.hitL,.hitR,.hurt,.dmg{animation-duration:.01s!important;animation-iteration-count:1!important}.dmg{animation-duration:.8s!important}}
 </style>
 </head>
@@ -150,7 +159,7 @@ h2{font-size:20px;margin:0}
 <div id="app"></div><div id="toast" role="status"></div>
 <script src="words.js"></script>
 <script src="sprites.js"></script>
-<script src="monsters.js"></script><script src="spirits.js"></script>
+<script src="monsters.js"></script><script src="spirits.js"></script><script src="cases.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
