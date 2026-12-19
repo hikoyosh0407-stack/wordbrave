@@ -1,4 +1,4 @@
-const CACHE='wordbrave-v13';
+const CACHE='wordbrave-v14';
 const ASSETS=['./','./index.html','./app.js','./sprites.js','./monsters.js','./spirits.js','./words.js','./manifest.json','./icon.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('wordbrave-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
