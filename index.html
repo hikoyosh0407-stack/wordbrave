@@ -152,6 +152,18 @@ h2{font-size:20px;margin:0}
 .item.an.ok{background:#bdebcd;border-color:var(--green)}.item.an.ng{background:#f8cfc3;border-color:var(--red)}.item.an.dim{opacity:.5}
 .scene.tell{height:148px;margin:10px 0 14px;flex:none}.bub{position:absolute;right:4%;top:12px;width:56%;background:var(--paper);border:3px solid var(--line);border-radius:12px;padding:9px 12px;font-size:15px;font-weight:700;line-height:1.5}
 .talk{animation:bob .35s steps(2) infinite}
+/* いいかえの いせき・おかしのくに（2026-12-28） */
+.arena.candy{background:linear-gradient(#ffd9e8 0 68%,#fff6df 68% 78%,#e9b98a 78%)}
+.nw{padding:12px 14px}.nw .btn{min-height:44px;margin-top:8px}
+.tab{background:#ead9b5;border:3px solid var(--line);border-radius:6px 14px 8px 12px;padding:14px 16px;font-size:19px;line-height:1.55;margin:8px 0 10px;box-shadow:inset 0 0 0 4px #d3bb8a}
+.tab mark{background:#fff59a;color:inherit;border-radius:4px;padding:0 2px;box-shadow:0 2px 0 var(--red)}
+.rq{font-weight:700;font-size:19px;line-height:1.4;margin:0 2px 12px}
+.item.dr{display:flex;align-items:center;gap:14px}.item.dr.no{opacity:.6;border-style:dashed}
+.gt{flex:none;width:30px;height:40px;border:3px solid var(--line);border-radius:15px 15px 3px 3px;background:linear-gradient(90deg,#b98d5e 0 46%,var(--line) 46% 54%,#b98d5e 54%)}.dr.done .gt{background:linear-gradient(#fff3a8,#ffd34d)}
+.item.pr{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}.item.pr .en{font-size:17px}
+.bigd{width:84px;height:110px;margin:0 auto 10px;border:4px solid var(--line);border-radius:42px 42px 4px 4px;background:radial-gradient(#fff,#ffd34d);position:relative;overflow:hidden}
+.bigd::before,.bigd::after{content:"";position:absolute;top:0;bottom:0;width:50%;background:#b98d5e;border:2px solid var(--line);animation:dl 1.1s .3s both}.bigd::before{left:0}.bigd::after{right:0;animation-name:dr}
+@keyframes dl{to{transform:translateX(-88%)}}@keyframes dr{to{transform:translateX(88%)}}
 @media (prefers-reduced-motion:reduce){.join canvas,.fig canvas,.spf,.spg,.hitL,.hitR,.hurt,.dmg{animation-duration:.01s!important;animation-iteration-count:1!important}.dmg{animation-duration:.8s!important}}
 </style>
 </head>
@@ -159,7 +171,7 @@ h2{font-size:20px;margin:0}
 <div id="app"></div><div id="toast" role="status"></div>
 <script src="words.js"></script>
 <script src="sprites.js"></script>
-<script src="monsters.js"></script><script src="spirits.js"></script><script src="cases.js"></script>
+<script src="monsters.js"></script><script src="spirits.js"></script><script src="cases.js"></script><script src="ruins.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

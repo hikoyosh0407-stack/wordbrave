@@ -10,7 +10,7 @@ const DEF={st:{},hero:'brave',hero2:'knight',ph:{},stage:1,days:{},first:{n:0,ok
 const D0={rv:0,vs:0,rw:0,pf:0,gp:0,ls:0,bw:0,cb:0,tw:0};
 // 保存データの形をそろえる。なかま機能より前のデータは、もう倒したてきを仲間に入れて引きつぐ
 function norm(x){
-  const s={...JSON.parse(JSON.stringify(DEF)),...x,set:{...DEF.set,...(x.set||{})},cnt:{...D0,...(x.cnt||{})},pal:x.pal||'',mon:x.mon||{},dt:{...(x.dt||{})},spr:{...(x.spr||{})},eq:x.eq||''};
+  const s={...JSON.parse(JSON.stringify(DEF)),...x,set:{...DEF.set,...(x.set||{})},cnt:{...D0,...(x.cnt||{})},pal:x.pal||'',mon:x.mon||{},dt:{...(x.dt||{})},ru:{...(x.ru||{})},spr:{...(x.spr||{})},eq:x.eq||''};
   // 2026-12-18 せいれい：はじめの1体（ほのお）は さいしょから いる
   if(!s.spr.fire)s.spr.fire={xp:0,d:today()};if(!s.eq)s.eq='fire';
   // 2026-12-15 親の決定で1日の上限をなくす（前の既定6回のままの端末も一度だけ「なし」にする。あとで変えるのは自由）
@@ -95,7 +95,7 @@ const heroOf=(p)=>{const id=p===2?S.hero2:S.hero;return id==='photo'&&S.ph[p]?{i
 const LAP=ALL.filter(m=>m.v<3);
 function nextFoe(){const f=LAP.find(m=>!S.mon[m.key]);if(f)return f;const lo=Math.min(...LAP.map(m=>S.mon[m.key].g)),l=LAP.filter(m=>S.mon[m.key].g===lo);return l[S.stage%l.length]}
 const owned=()=>ALL.filter(m=>S.mon[m.key]).length;
-const sums=()=>({...S.cnt,dt:Object.keys(S.dt).length,days:Object.values(S.days).filter(d=>d.b>0).length,ok:D.words.filter(w=>stat(w.w).b>=3).length});
+const sums=()=>({...S.cnt,dt:Object.keys(S.dt).length,ru:Object.keys(S.ru).length,days:Object.values(S.days).filter(d=>d.b>0).length,ok:D.words.filter(w=>stat(w.w).b>=3).length});
 // ★2＝持っていることばの半分が2回つづけて正解（日をあけて）／★3＝8割を「おぼえた」。一度ついた★はへらない
 function starOf(m){const n=m.w.length,c=k=>m.w.filter(w=>stat(w).b>=k).length;return!n?1:c(3)>=Math.ceil(n*.8)?3:c(2)>=Math.ceil(n*.5)?2:1}
 const stars=g=>`<span class="stars" role="img" aria-label="ほし${g}つ">${'★'.repeat(g)}<i>${'★'.repeat(3-g)}</i></span>`;
@@ -115,7 +115,7 @@ const spAmt=id=>{const s=spOf(id),o=S.spr[id];return s.v*spLv(o?o.xp:0)};
 const spFx=id=>FXT[spOf(id).fx](spOf(id),spAmt(id));
 // 条件の数。l＝種類ごとの「2回思い出せた」語の数
 function spx(){const l={};D.words.forEach(w=>{if(stat(w.w).b>=2)l[w.c]=(l[w.c]||0)+1});
-  return{...S.cnt,dt:Object.keys(S.dt).length,sn:LAP.filter(m=>m.area===5&&S.mon[m.key]).length,l:new Proxy(l,{get:(t,k)=>t[k]||0}),days:Object.values(S.days).filter(d=>d.b>0).length,ok:D.words.filter(w=>stat(w.w).b>=3).length,
+  return{...S.cnt,dt:Object.keys(S.dt).length,ru:Object.keys(S.ru).length,sn:LAP.filter(m=>m.area===5&&S.mon[m.key]).length,cn:LAP.filter(m=>m.area===6&&S.mon[m.key]).length,l:new Proxy(l,{get:(t,k)=>t[k]||0}),days:Object.values(S.days).filter(d=>d.b>0).length,ok:D.words.filter(w=>stat(w.w).b>=3).length,
     sp:Object.keys(S.spr).length,gd:Object.keys(S.spr).filter(k=>spLv(S.spr[k].xp)>=5).length}}
 // 条件をみたした せいれいは、1回のバトルで1体ずつ 出てくる（まとめて出ないように）
 function spGet(){const x=spx(),s=SPIRITS.find(s=>!S.spr[s.id]&&s.need(x)>=s.g);if(!s)return null;S.spr[s.id]={xp:0,d:today()};return s.id}
@@ -130,11 +130,13 @@ function home(){
   app.innerHTML=`<div class="top"><div class="day">きょう ${[0,1,2].map(i=>`<span class="dot ${d.b>i?'on':''}"></span>`).join('')}</div>
    ${l!=null&&l>=0?`<div class="day">本番まで ${l}日</div>`:''}</div>
   <h1>ワードブレイブ</h1><div class="sub">${esc(D.title)}（${D.words.length}語）</div>
+  ${S.nw===22?'':`<div class="join nw" id="nw"><b>アップデート！</b><div>いいかえの いせき・おかしのくに<br>たんてい じけん9〜16・せいれい 4体</div><button class="btn c" id="nwx">とじる</button></div>`}
   <div class="scene" id="sc"></div>
   <div class="stack">
    <button class="btn main" id="go" ${lock?'disabled':''}><span>たたかう<small>${lock?'きょうはここまで。つづきは明日':`No.${f.no} ${f.n}${f.boss?'（ボス）':''}${S.mon[f.key]?'':'を なかまにする'}`}</small></span></button>
    <div class="row"><button class="btn" id="tw" ${lock?'disabled':''}><span>ことばの塔<small>つぎは ${S.cnt.tw+1}階</small></span></button>
    <button class="btn" id="dt" ${lock?'disabled':''}><span>たんてい<small>じけん ${Object.keys(S.dt).length} / ${CASES.length}</small></span></button></div>
+   <button class="btn" id="ru" ${lock?'disabled':''}><span>いいかえの いせき<small>とびら ${Object.keys(S.ru).length} / ${RUINS.length}</small></span></button>
    <button class="btn" id="vs2"><span>2人でたいせん<small>1台を机において、むかいあって早おし</small></span></button>
    <div class="row"><button class="btn" id="mon"><span>なかま<small>${owned()} / ${ALL.length}</small></span></button>
    <button class="btn" id="spb"><span>せいれい<small>${Object.keys(S.spr).length} / ${SPIRITS.length}</small></span></button></div>
@@ -142,7 +144,7 @@ function home(){
    <div class="row"><button class="btn c" id="ch">キャラ</button><button class="btn c" id="rec">きろく</button></div></div>`;
   const sc=$('#sc'),a=sprite(heroOf(1),84),b=sprite(f,f.boss?116:84);a.style.left=pal?'22%':'12%';b.style.right='9%';sc.append(a,b);if(pal){const c=sprite(pal,56);c.style.left='4%';sc.append(c)}
   if(S.eq){const e=sprite(spLook(S.eq),40);e.classList.add('spf');e.style.left=pal?'33%':'24%';sc.append(e)}
-  $('#tw').onclick=()=>{unlock();tower()};$('#dt').onclick=()=>{unlock();detective()};$('#mon').onclick=()=>zukan(0);$('#spb').onclick=()=>seirei();
+  $('#tw').onclick=()=>{unlock();tower()};$('#dt').onclick=()=>{unlock();detective()};$('#ru').onclick=()=>{unlock();ruins()};if($('#nwx'))$('#nwx').onclick=()=>{S.nw=22;save();SE.tap();$('#nw').remove()};$('#mon').onclick=()=>zukan(0);$('#spb').onclick=()=>seirei();
   $('#go').onclick=()=>{unlock();battle(build(10))};$('#vs2').onclick=()=>{unlock();vsMenu()};
   $('#wk').onclick=()=>{unlock();battle(shuf(weak().slice(0,10)),1)};$('#ch').onclick=()=>chars(1);$('#rec').onclick=record;
 }
@@ -155,7 +157,7 @@ function battle(words,revenge,tw){
   app.innerHTML=`<div class="battle"><div class="top"><button class="link" id="quit">やめる</button><div class="day" id="cnt"></div></div>
    <div class="bars"><div class="bar"><b><span>${esc(heroOf(1).n)}</span><span id="h1"></span></b><div class="hp" id="b1"><i></i></div>${me.sh?'<div class="sh" id="s1"><i></i></div>':''}</div>
    <div class="bar r"><b><span>${esc(f.n)}</span><span id="h2"></span></b><div class="hp" id="b2"><i></i></div></div></div>
-   <div class="arena ${tw?'tower':f.area===5?'snow':f.boss?'boss':''}" id="ar"><div class="fig l"></div><div class="fig r"></div></div>
+   <div class="arena ${tw?'tower':f.area===5?'snow':f.area===6?'candy':f.boss?'boss':''}" id="ar"><div class="fig l"></div><div class="fig r"></div></div>
    <div class="q" id="q"></div><div class="time"><i id="tm"></i></div><div class="ch" id="c"></div></div>`;
   const L=$('.fig.l'),Rr=$('.fig.r'),ar=$('#ar');L.append(sprite(heroOf(1),88));let P;if(pal){P=document.createElement('div');P.className='fig p';P.append(sprite(pal,56));ar.append(P);L.classList.add('two')}Rr.append(sprite(f,f.boss?124:88));let G;if(SP){G=document.createElement('div');G.className='fig s';G.append(sprite(spLook(SP.id),36));ar.append(G)}
   $('#quit').onclick=tw?tower:home;
@@ -180,7 +182,7 @@ function battle(words,revenge,tw){
     mark(q.w,ok,q.rev);const g=log.get(q.w.w)||{w:q.w,miss:0};if(!ok)g.miss++;g.ok=ok;log.set(q.w.w,g);save();
     $$('#c button').forEach((b,k)=>{b.disabled=true;b.classList.add(q.ch[k]===q.w?'ok':k===i?'ng':'dim')});$('#q').innerHTML=qHtml(q,1);
     if(ok){combo++;S.cnt.cb=Math.max(S.cnt.cb,combo);if(!q.rev){if(q.t==='gap')S.cnt.gp++;if(q.t==='listen')S.cnt.ls++}
-      const hit=SP&&(SP.c==='all'||SP.c===q.w.c||(SP.c==='gap'&&q.t==='gap')||(SP.c==='listen'&&q.t==='listen')||(SP.c==='rev'&&q.rev)||(SP.c==='boss'&&f.boss)||(SP.c==='tower'&&tw));
+      const hit=SP&&(SP.c==='all'||SP.c===q.w.c||(SP.c==='gap'&&q.t==='gap')||(SP.c==='ja'&&q.t==='ja')||(SP.c==='listen'&&q.t==='listen')||(SP.c==='rev'&&q.rev)||(SP.c==='boss'&&f.boss)||(SP.c==='tower'&&tw));
       const bo=!SP?0:SP.fx==='dmg'&&hit?AM:SP.fx==='fast'&&sec<4?AM:0,cap=3+(SP&&SP.fx==='combo'?AM:0);
       if(SP){S.spr[SP.id].xp+=hit&&SP.c!=='all'?2:1;if(SP.fx==='heal'&&q.rev){me.hp=Math.min(100,me.hp+AM);pop('left','+'+AM)}if(SP.fx==='streak'&&combo%3===0){me.hp=Math.min(100,me.hp+AM);pop('left','+'+AM);anim(G,'spg')}if(bo||(SP.fx==='heal'&&q.rev)||(SP.fx==='combo'&&combo>4))anim(G,'spg')}
       const d=(12+(sec<4?2:0)+Math.min(combo-1,cap))*(q.rev?2:1)+(q.rev&&P?5:0)+bo;if(q.rev){S.cnt.rv++;save();if(P)anim(P,'hitL')}en.hp-=d;anim(L,'hitL');setTimeout(()=>anim(Rr,'hurt'),150);pop('right',d,q.rev);q.rev?SE.big():SE.ok();cmb();bars();
@@ -298,6 +300,52 @@ function caseRun(c){
     $('#jo').prepend(sprite(byId(c.by),112));$$('[data-join]').forEach(e=>e.prepend(sprite(monOf(e.dataset.join),112)));$$('[data-spn]').forEach(e=>e.prepend(sprite(spLook(e.dataset.spn),96)));
     if($('#eq'))$('#eq').onclick=()=>{S.eq=nw.sp;save();SE.tap();$('#eq').textContent='そうび中'};
     scrollTo(0,0);SE.win();$('#ls').onclick=S.set.max&&day().b>=S.set.max?home:detective;$('#hm').onclick=home;
+  }
+}
+
+/* ---------- いいかえの いせき（2026-12-28） ---------- */
+// 英検3級の読解の形。本文を読む → 答えの場所をさがす → 4つから「ちがうことばで 同じ意味」をえらぶ
+const ruPairs=r=>r.q.map(q=>`<button class="item pr" data-say="${esc(q[4]+'. '+q[5])}"><span class="en">${esc(q[4])}</span><b>＝</b><span class="en">${esc(q[5])}</span></button>`).join('');
+function ruins(){
+  stop();hush();const n=Object.keys(S.ru).length,tot=Object.values(S.ru).reduce((a,x)=>a+x.g,0);
+  app.innerHTML=`<div class="top"><button class="link" id="bk">もどる</button><div class="day">★ ${tot} / ${RUINS.length*3}</div></div><h2>いいかえの いせき　${n} / ${RUINS.length}</h2>
+  <p class="sub" style="margin:6px 0 12px">本文を 読んで、<b>同じ意味の 答え</b>を さがすと、とびらが 開く。本文と 同じ単語が 入った 答えは、わなかもしれない。</p>
+  <div class="list">${RUINS.map((r,i)=>{const o=S.ru[r.id],open=i<=n||o;return`<button class="item dr ${o?'done':open?'':'no'}" data-r="${i}" ${open?'':'disabled'}><i class="gt" aria-hidden="true"></i><span><span class="m">${i+1}　${open?esc(r.n):'？？？'}</span>${o?`　${stars(o.g)}`:''}<div class="sub">${open?esc(r.i):'前の とびらを 開けると 進める'}</div></span></button>`}).join('')}</div>
+  ${n?`<h2 style="font-size:17px;margin:22px 0 8px">いいかえ手帳（おすと声が出る）</h2><div class="list">${RUINS.filter(r=>S.ru[r.id]).map(ruPairs).join('')}</div>`:''}`;
+  scrollTo(0,0);bindSay();$('#bk').onclick=home;$$('[data-r]').forEach(b=>b.onclick=()=>{unlock();ruinRun(RUINS[+b.dataset.r])});
+}
+function ruinRun(r){
+  const Q=r.q.map(q=>({q,miss:0}));let first=0,solved=0;ask();
+  function ask(){
+    stop();hush();if(!Q.length)return close();
+    const it=Q.shift(),[txt,qs,ch,ja,a,b,key,ev]=it.q,or=shuf(ch);let done=false;
+    const mk=(t,x)=>{const i=t.toLowerCase().indexOf(x.toLowerCase());return i<0?esc(t):esc(t.slice(0,i))+`<mark>${esc(t.slice(i,i+x.length))}</mark>`+esc(t.slice(i+x.length))};
+    app.innerHTML=`<div class="top"><button class="link" id="bk">やめる</button><div class="day">${r.q.map((_,i)=>`<span class="dot ${i<solved?'on':''}"></span>`).join('')}</div></div>
+    <div class="sub"><b>${esc(r.n)}</b>${it.miss?'　🔥 もう一度':''}</div>
+    <div class="tab en" id="tx">${esc(txt)}</div><div class="rq en">${esc(qs)}</div>
+    <div class="list" id="c"><div class="think" style="min-height:120px">本文の どこに 答えが ある？<br>指で さしてから…</div></div><div id="ex"></div>`;
+    scrollTo(0,0);$('#bk').onclick=ruins;
+    later(()=>{$('#c').innerHTML=or.map((x,i)=>`<button class="item en an" data-i="${i}">${i+1}　${esc(x)}</button>`).join('');
+      $$('.an').forEach(bt=>bt.onclick=()=>{if(done)return;done=true;const ok=or[+bt.dataset.i]===ch[0];
+        $$('.an').forEach((x,k)=>{x.disabled=true;x.classList.add(or[k]===ch[0]?'ok':x===bt?'ng':'dim')});ok?SE.big():SE.ng();
+        if(ok){solved++;if(!it.miss)first++}else{it.miss++;Q.push(it)}
+        $('#tx').innerHTML=mk(txt,ev||a);
+        $('#ex').innerHTML=`<div class="ans" style="margin-top:14px"><div style="font-weight:800">${ok?'その通り！ 同じ意味！':'おしい！ 同じ意味は こっち'}</div><div class="pair"><span class="en">${esc(a)}</span>　＝　<span class="en">${esc(b)}</span></div><div>🔑 ${esc(key)}</div><div class="sub">${esc(ja)}</div>
+          <button class="btn c" id="ag">🔊 声を 聞いて まねする</button><button class="btn main c" id="nx">${Q.length?'つぎへ':'とびらを 開ける'}</button></div>`;
+        $('#ag').onclick=()=>say(a+'. '+b,1);$('#nx').onclick=()=>{SE.tap();ask()};later(()=>$('#ex').scrollIntoView({block:'end',behavior:'smooth'}),600)})},
+      (it.miss?1.5:Math.min(6,1.5+txt.split(' ').length*.12))*1e3);
+  }
+  function close(){
+    const g=first>=r.q.length?3:first>=3?2:1,o=S.ru[r.id];S.ru[r.id]={g:Math.max(g,o?o.g:0),d:o?o.d:today()};day().b++;const nw=party(null,[]);nw.sp=spGet();save();const n=Object.keys(S.ru).length;
+    app.innerHTML=`<div class="top"><h2>とびらが 開いた！</h2><div class="day">とびら ${n} / ${RUINS.length}</div></div>
+    <div class="join"><div class="bigd" aria-hidden="true"><i></i></div><b>${esc(r.n)}</b><div style="font-size:24px">${stars(g)}</div><div class="sub">一発で わかった 問題 ${first} / ${r.q.length}</div></div>
+    ${nw.news.map(k=>`<div class="join" data-join="${k}"><b>${esc(monOf(k).n)}が なかまに なった！</b><div class="sub en">${esc(monOf(k).en)}</div></div>`).join('')}
+    ${nw.sp?`<div class="join sp" data-spn="${nw.sp}"><div class="chest">たからばこが ひらいた！</div><b>${esc(spOf(nw.sp).n)}が 出てきた！</b><div class="sub">${rar(spOf(nw.sp))}　${esc(spFx(nw.sp))}</div><div class="row"><button class="btn c" id="eq">そうびする</button></div></div>`:''}
+    <h2 style="font-size:17px;margin:6px 0 8px">手帳に 書きこまれた いいかえ</h2><div class="list">${ruPairs(r)}</div>
+    <div class="stack" style="margin:16px 0"><button class="btn main c" id="ls"><span>いせきへ</span></button><button class="btn c" id="hm">ホーム</button></div>`;
+    $$('[data-join]').forEach(e=>e.prepend(sprite(monOf(e.dataset.join),112)));$$('[data-spn]').forEach(e=>e.prepend(sprite(spLook(e.dataset.spn),96)));
+    if($('#eq'))$('#eq').onclick=()=>{S.eq=nw.sp;save();SE.tap();$('#eq').textContent='そうび中'};
+    scrollTo(0,0);bindSay();SE.win();$('#ls').onclick=S.set.max&&day().b>=S.set.max?home:ruins;$('#hm').onclick=home;
   }
 }
 

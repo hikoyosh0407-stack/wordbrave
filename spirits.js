@@ -70,10 +70,23 @@ const SPIRITS=[
  a:spr({0:'.......o',1:'.....o.o',2:'......oo',3:'...ookkk',4:'..okaaaa'})},
 {id:'sun',n:'たいようのせいれい',en:'sun spirit',r:4,c:'all',fx:'dmg',v:4,h:'「ことばの塔」を 30階まで のぼる',need:x=>x.tw,g:30,
  t:'塔の てっぺんで、毎朝 いちばんに 起きる。',p:{a:'#ffb02e',b:'#ff7a3d',o:'#ffdf6b'},
- a:spr({0:'.......o',1:'..o....o',2:'...o..kk',3:'....okkk',7:'ookaawaa',12:'.okaaaaa'})}];
+ a:spr({0:'.......o',1:'..o....o',2:'...o..kk',3:'....okkk',7:'ookaawaa',12:'.okaaaaa'})},
+// 2026-12-28 追加（父の依頼）。いいかえの いせき・おかしのくに・じけん9〜16 と いっしょに 出した4体
+{id:'mirror',n:'かがみのせいれい',en:'mirror spirit',r:2,c:'ja',fx:'dmg',v:2,h:'「いいかえの いせき」の とびらを 2つ 開ける',need:x=>x.ru,g:2,
+ t:'日本語を 英語に うつしてくれる。左と右が よく ぎゃくになる。',p:{a:'#bcd9f2',b:'#f5a3b5',o:'#7a8fb0'},
+ a:spr({0:'....oooo',1:'...o....',2:'...o....',3:'....okkk'})},
+{id:'candy',n:'あめだまのせいれい',en:'candy spirit',r:3,c:'all',fx:'streak',v:3,h:'「おかしのくに」の なかまを 5体 あつめる',need:x=>x.cn,g:5,
+ t:'れんぞくで 正解すると、あまい あめを くれる。むし歯には ならない。',p:{a:'#ff9ec4',b:'#ffffff',o:'#e0528a'},
+ a:spr({5:'o.kaaaaa',6:'ookaawwa',7:'ookaawaa',8:'ookaaaaa',9:'o.kaakaa'})},
+{id:'gate',n:'とびらのせいれい',en:'gate spirit',r:3,c:'all',fx:'shield',v:10,h:'「いいかえの いせき」の とびらを 8つ ぜんぶ 開ける',need:x=>x.ru,g:8,
+ t:'いせきの いちばん おくに いた。シールドは とびらと 同じくらい かたい。',p:{a:'#d8b98a',b:'#f5a3b5',o:'#8a6a42'},
+ a:spr({1:'..oooooo',2:'..o.o.o.',3:'..ookkkk',14:'..oookkk'})},
+{id:'aurora',n:'オーロラのせいれい',en:'aurora spirit',r:4,c:'all',fx:'combo',v:2,h:'「たんてい」の じけんを 16こ ぜんぶ かいけつする',need:x=>x.dt,g:16,
+ t:'れんぞくが つづくほど、空が 光る。名たんていの 夜にだけ 出る。',p:{a:'#8af0c8',b:'#ffd1e8',o:'#9a7bff',y:'#5ad0f0'},
+ a:spr({0:'..o..y..',1:'..oy.oy.',2:'...oy.oy',3:'....okkk',11:'okabaaaa'})}];
 for(const s of SPIRITS)if(s.a.length!==16||s.a.some(r=>r.length!==8))console.error('spirit',s.n,s.a.map(r=>r.length));
 // 効果のことば（Lvの大きさ n を入れて文にする）
-const FXT={dmg:(s,n)=>`${{all:'',名:'名詞の',動:'動詞の',形:'形容詞の',副:'副詞の',熟:'熟語の',gap:'穴うめの',listen:'聞く問題の',rev:'リベンジの',boss:'ボスへの',tower:'ことばの塔の'}[s.c]}正解で ダメージ +${n}`,
+const FXT={dmg:(s,n)=>`${{all:'',名:'名詞の',動:'動詞の',形:'形容詞の',副:'副詞の',熟:'熟語の',ja:'「英語では？」の',gap:'穴うめの',listen:'聞く問題の',rev:'リベンジの',boss:'ボスへの',tower:'ことばの塔の'}[s.c]}正解で ダメージ +${n}`,
   shield:(s,n)=>`バトルのはじめに シールド +${n}`,fast:(s,n)=>`4びょう以内の正解で ダメージ +${n}`,heal:(s,n)=>`🔥リベンジに正解すると HPが ${n} 回復`,
   streak:(s,n)=>`3れんぞくで 正解するたびに HPが ${n} 回復`,
   guard:(s,n)=>`まちがえたとき 受けるダメージ −${n}`,combo:(s,n)=>`れんぞくボーナスの上限 +${n}`};
